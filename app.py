@@ -18,7 +18,8 @@ st.set_page_config(
     page_title="UR V - Asistencia Adicionales",
     page_icon="👮‍♂️",
     layout="centered",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="collapsed",
+    menu_items={}  # sin "Get help", "Report a bug", etc.
 )
 
 SHEET_ID = "1Os5oqK38xsFieNL8SXOd2f-dJlt3TMAmQ2YiHnw9uNk"
@@ -64,26 +65,46 @@ st.markdown("""
         background-color: #f4f7f9;
     }
 
-    /* ENCABEZADO INSTITUCIONAL MÁS GRANDE */
+    /* ---------- OCULTAR CHROME DE STREAMLIT ---------- */
+    #MainMenu { visibility: hidden; }
+    header[data-testid="stHeader"] { display: none; }
+    footer { visibility: hidden; }
+    div[data-testid="stToolbar"] { display: none; }
+    div[data-testid="stDecoration"] { display: none; }
+    div[data-testid="stStatusWidget"] { display: none; }
+    div[data-testid="stSpinner"] { display: none !important; }
+
+    /* ---------- CONTENEDOR TIPO WEB (centrado, max-width) ---------- */
+    .block-container {
+        padding-top: 0.5rem !important;
+        padding-bottom: 2rem !important;
+        max-width: 720px !important;
+        margin: 0 auto !important;
+    }
+
+    /* ---------- ENCABEZADO INSTITUCIONAL STICKY ---------- */
     .header-container {
         background: linear-gradient(135deg, #001f3f 0%, #003366 100%);
         color: white;
-        padding: 1.8rem 1.4rem;
-        border-radius: 14px;
+        padding: 1.2rem 1.4rem;
+        border-radius: 0 0 14px 14px;
         text-align: center;
-        margin-bottom: 1.3rem;
+        margin: -0.5rem -1rem 1.3rem -1rem;
         box-shadow: 0 8px 18px rgba(0,31,63,0.26);
         border-bottom: 5px solid #D4AF37;
+        position: sticky;
+        top: 0;
+        z-index: 999;
     }
     .header-inst {
-        font-size: 1.45rem;
+        font-size: 1.35rem;
         font-weight: 800;
         letter-spacing: 1px;
         text-transform: uppercase;
         line-height: 1.25;
     }
     .header-sub {
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 600;
         color: #e2e8f0;
         margin-top: 6px;
@@ -93,18 +114,35 @@ st.markdown("""
         background: rgba(212, 175, 55, 0.22);
         border: 1.5px solid #D4AF37;
         display: inline-block;
-        padding: 5px 16px;
+        padding: 4px 14px;
         border-radius: 16px;
-        font-size: 0.84rem;
+        font-size: 0.78rem;
         font-weight: 700;
         color: #FFD700;
         letter-spacing: 1px;
-        margin-top: 10px;
+        margin-top: 8px;
     }
 
     h1, h2, h3, h4 {
         color: #002060 !important;
         font-weight: 700 !important;
+    }
+
+    /* ---------- TÍTULOS DE SECCIÓN PROPIOS ---------- */
+    .sec-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #002060;
+        margin: 1.2rem 0 0.6rem 0;
+        padding-bottom: 6px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    /* ---------- SEPARADOR PROPIO ---------- */
+    .sep {
+        border: none;
+        border-top: 1px solid #e2e8f0;
+        margin: 1.2rem 0;
     }
 
     .welcome-card {
@@ -164,20 +202,29 @@ st.markdown("""
         border: 1px solid #cbd5e1 !important;
     }
 
-    /* CAMPOS DE FECHA Y HORA MÁS GRANDES */
+    /* ---------- INPUTS FECHA/HORA SIN ÍCONO NATIVO ---------- */
+    div[data-testid="stDateInput"] svg,
+    div[data-testid="stTimeInput"] svg {
+        display: none !important;
+    }
+    div[data-testid="stDateInput"] input,
+    div[data-testid="stTimeInput"] input {
+        background: #fff !important;
+        border: 2px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        color: #002060 !important;
+        text-align: center !important;
+        min-height: 50px !important;
+        font-size: 1.2rem !important;
+    }
     .fecha-hora-wrap label p {
         font-size: 1rem !important;
         font-weight: 700 !important;
         color: #002060 !important;
     }
-    .fecha-hora-wrap input {
-        font-size: 1.2rem !important;
-        font-weight: 700 !important;
-        min-height: 50px !important;
-        padding: 0.55rem 0.75rem !important;
-    }
 
-    /* BOTONES GRANDES CON EFECTO 3D */
+    /* ---------- BOTONES GRANDES CON EFECTO 3D ---------- */
     .stButton > button, div.stFormSubmitButton > button {
         width: 100% !important;
         min-height: 56px !important;
@@ -205,48 +252,45 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
     }
 
-    /* FORZAR MOSAICO 2 FILAS x 3 COLUMNAS INCLUSO EN TELÉFONO */
-    .mosaico-grid div[data-testid="stHorizontalBlock"] {
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 10px !important;
-        width: 100% !important;
+    /* ---------- MOSAICO 2x3 CON LINKS REALES (SIN st.columns) ---------- */
+    .mosaico-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        width: 100%;
+        margin-bottom: 0.6rem;
     }
-    .mosaico-grid div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
-    .mosaico-grid div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-        width: 100% !important;
-        min-width: 0 !important;
-        flex: unset !important;
+    .rep-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 112px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #003380 0%, #002060 100%);
+        color: #ffffff !important;
+        font-weight: 800;
+        font-size: 1.05rem;
+        text-decoration: none !important;
+        border: 1px solid #001540;
+        border-bottom: 6px solid #001133;
+        text-align: center;
+        padding: 0.9rem 0.45rem;
+        line-height: 1.2;
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+        box-shadow: 0 5px 10px rgba(0, 20, 60, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
-    .mosaico-grid .stButton > button {
-        width: 100% !important;
-        min-height: 112px !important;
-        font-size: 1.05rem !important;
-        font-weight: 800 !important;
-        border-radius: 14px !important;
-        padding: 0.9rem 0.45rem !important;
-        border-bottom: 6px solid #001133 !important;
-        margin-bottom: 0.6rem !important;
-        white-space: normal !important;
-        line-height: 1.2 !important;
+    .rep-btn:hover {
+        background: linear-gradient(180deg, #0040a0 0%, #002a7a 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 7px 14px rgba(0, 20, 60, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
-
-    @media (max-width: 640px) {
-        .mosaico-grid div[data-testid="stHorizontalBlock"] {
-            gap: 8px !important;
-        }
-        .mosaico-grid .stButton > button {
-            min-height: 92px !important;
-            font-size: 0.85rem !important;
-            padding: 0.65rem 0.3rem !important;
-        }
-        .turno-banner {
-            font-size: 1.15rem !important;
-            padding: 14px 10px !important;
-        }
+    .rep-btn:active {
+        transform: translateY(3px);
+        border-bottom: 2px solid #001133;
+        box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22);
     }
 
-    /* BOTÓN DISCRETO PARA ACCESO ADMIN */
+    /* ---------- BOTÓN DISCRETO PARA ACCESO ADMIN ---------- */
     .admin-btn-wrap .stButton > button {
         min-height: 36px !important;
         font-size: 0.78rem !important;
@@ -263,6 +307,7 @@ st.markdown("""
         color: #1e293b !important;
     }
 
+    /* ---------- CAJAS DE MENSAJE UNIFICADAS ---------- */
     .ok-box {
         background: #ffffff;
         border-left: 5px solid #28a745;
@@ -275,7 +320,6 @@ st.markdown("""
         margin: 12px 0;
         font-size: 1rem;
     }
-
     .info-box {
         background: #fffbeb;
         border: 1px solid #fde68a;
@@ -287,34 +331,105 @@ st.markdown("""
         line-height: 1.45;
         color: #1e293b;
     }
-
-    /* BANNER DEL EFECTIVO MÁS GRANDE PARA TELÉFONO */
-    .turno-banner {
-        padding: 16px 14px;
-        border-radius: 12px;
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 1.3rem;
-        line-height: 1.35;
-        letter-spacing: 0.4px;
-        margin-bottom: 14px;
-        background: linear-gradient(135deg, #003366 0%, #002060 100%);
-        text-align: center;
-        box-shadow: 0 5px 12px rgba(0,32,96,0.24);
-        border-left: 5px solid #D4AF37;
-    }
-    .turno-banner-sub {
+    .warn-box {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-left: 5px solid #ea580c;
+        padding: 14px 16px;
+        border-radius: 10px;
+        margin: 10px 0;
         font-size: 0.95rem;
+        line-height: 1.45;
+        color: #7c2d12;
         font-weight: 600;
-        color: #e2e8f0;
-        margin-top: 4px;
-        letter-spacing: 0.5px;
+    }
+    .error-box {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-left: 5px solid #dc2626;
+        padding: 14px 16px;
+        border-radius: 10px;
+        margin: 10px 0;
+        font-size: 0.95rem;
+        line-height: 1.45;
+        color: #7f1d1d;
+        font-weight: 600;
     }
 
-    div[data-testid="stNotification"] {
-        padding: 10px 12px;
-        border-radius: 8px;
-        font-size: 0.85rem;
+    /* ---------- BANNER USUARIO CON AVATAR ---------- */
+    .user-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: linear-gradient(135deg, #003366 0%, #002060 100%);
+        color: #fff;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border-left: 5px solid #D4AF37;
+        margin-bottom: 14px;
+        box-shadow: 0 5px 12px rgba(0,32,96,0.24);
+    }
+    .avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(212,175,55,0.25);
+        border: 2px solid #D4AF37;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.1rem;
+        color: #FFD700;
+        flex-shrink: 0;
+    }
+    .user-name { font-weight: 800; font-size: 1.05rem; line-height: 1.2; }
+    .user-dep { font-size: 0.85rem; color: #e2e8f0; margin-top: 2px; }
+
+    /* ---------- TABLA ADMIN CON SOMBRA ---------- */
+    div[data-testid="stDataFrame"] {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+        border: 1px solid #e2e8f0;
+    }
+
+    /* ---------- FOOTER INSTITUCIONAL ---------- */
+    .footer-inst {
+        text-align: center;
+        padding: 1.2rem 0 0.5rem;
+        margin-top: 2rem;
+        border-top: 1px solid #e2e8f0;
+        color: #64748b;
+        font-size: 0.8rem;
+    }
+    .footer-sub { font-size: 0.72rem; margin-top: 2px; }
+
+    /* ---------- TRANSICIÓN FADE-IN ---------- */
+    .block-container > div {
+        animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 640px) {
+        .header-inst { font-size: 1.05rem; }
+        .header-sub { font-size: 0.8rem; }
+        .badge-inst { font-size: 0.7rem; padding: 3px 10px; }
+        .mosaico-grid { gap: 8px; }
+        .rep-btn {
+            min-height: 92px;
+            font-size: 0.85rem;
+            padding: 0.65rem 0.3rem;
+        }
+        .user-bar { padding: 12px; }
+        .avatar { width: 42px; height: 42px; font-size: 1rem; }
+        .user-name { font-size: 0.95rem; }
+        .sec-title { font-size: 1.05rem; }
+        .stButton > button { min-height: 52px !important; }
     }
     </style>
 
@@ -324,6 +439,43 @@ st.markdown("""
         <div class="badge-inst">REGISTRO DE INGRESO Y EGRESO</div>
     </div>
 """, unsafe_allow_html=True)
+
+# ==========================================
+# HELPERS DE UI
+# ==========================================
+def seccion(titulo, icono=""):
+    st.markdown(f'<h2 class="sec-title">{icono} {titulo}</h2>', unsafe_allow_html=True)
+
+def separador():
+    st.markdown('<hr class="sep">', unsafe_allow_html=True)
+
+def msg_ok(texto):
+    st.markdown(f'<div class="ok-box">✅ {texto}</div>', unsafe_allow_html=True)
+
+def msg_info(texto):
+    st.markdown(f'<div class="info-box">ℹ️ {texto}</div>', unsafe_allow_html=True)
+
+def msg_warn(texto):
+    st.markdown(f'<div class="warn-box">⚠️ {texto}</div>', unsafe_allow_html=True)
+
+def msg_error(texto):
+    st.markdown(f'<div class="error-box">❌ {texto}</div>', unsafe_allow_html=True)
+
+def iniciales(nombre):
+    partes = [p for p in str(nombre).split() if p]
+    if not partes:
+        return "??"
+    if len(partes) == 1:
+        return partes[0][:2].upper()
+    return (partes[0][0] + partes[1][0]).upper()
+
+def footer():
+    st.markdown("""
+        <div class="footer-inst">
+            <div>Policía de la Provincia de La Rioja — UR V</div>
+            <div class="footer-sub">Sistema de Asistencia Adicionales · v1.0</div>
+        </div>
+    """, unsafe_allow_html=True)
 
 # ==========================================
 # UTILIDADES DE LIMPIEZA, TIEMPO Y QR
@@ -636,17 +788,21 @@ if "efectivo" not in st.session_state:
 if "reparticion_sel" not in st.session_state:
     st.session_state.reparticion_sel = None
 if "rep_qr_preseleccionada" not in st.session_state:
-    rep_qp = st.query_params.get("rep", "")
-    if rep_qp:
-        rep_norm = normalizar_texto(rep_qp)
-        match_rep = next((r for r in REPARTICIONES if normalizar_texto(r) == rep_norm), None)
-        st.session_state.rep_qr_preseleccionada = match_rep
-    else:
-        st.session_state.rep_qr_preseleccionada = None
+    st.session_state.rep_qr_preseleccionada = None
 if "es_admin" not in st.session_state:
     st.session_state.es_admin = False
 if "vista_admin_login" not in st.session_state:
     st.session_state.vista_admin_login = False
+
+# Lectura en caliente del parámetro ?rep= (permite escanear QR estando ya en la app)
+_rep_qp = st.query_params.get("rep", "")
+if _rep_qp:
+    _rep_norm = normalizar_texto(_rep_qp)
+    _match_rep = next((r for r in REPARTICIONES if normalizar_texto(r) == _rep_norm), None)
+    if _match_rep:
+        st.session_state.rep_qr_preseleccionada = _match_rep
+        if st.session_state.efectivo is not None:
+            st.session_state.reparticion_sel = _match_rep
 
 # ==========================================
 # LECTURA DE ESTADO MANTENIMIENTO
@@ -654,14 +810,14 @@ if "vista_admin_login" not in st.session_state:
 try:
     estado_app, cupo_default = leer_config()
 except Exception as e:
-    st.error(f"Error conectando con Google Sheets. Verificá los Secrets y permisos. Detalle: {e}")
+    msg_error(f"Error conectando con Google Sheets. Verificá los Secrets y permisos. Detalle: {e}")
     st.stop()
 
 # ==========================================
 # MODO ADMINISTRADOR
 # ==========================================
 if st.session_state.es_admin:
-    st.subheader("⚙️ Panel Administrador UR5")
+    seccion("Panel Administrador UR5", "⚙️")
     df_acc = cargar_acceso_df()
     servicios = cargar_servicios()
 
@@ -690,8 +846,8 @@ if st.session_state.es_admin:
             st.session_state.es_admin = False
             st.rerun()
 
-    st.divider()
-    st.subheader("🔧 Configuración rápida")
+    separador()
+    seccion("Configuración rápida", "🔧")
     c1, c2 = st.columns(2)
     with c1:
         if estado_app == "ACTIVO":
@@ -706,7 +862,7 @@ if st.session_state.es_admin:
         nuevo_cupo = st.selectbox("Cupo general por defecto", [1, 2], index=0 if cupo_default == 1 else 1)
         if nuevo_cupo != cupo_default:
             actualizar_config(nuevo_cupo=nuevo_cupo)
-            st.success(f"Cupo general actualizado a {nuevo_cupo}")
+            msg_ok(f"Cupo general actualizado a {nuevo_cupo}")
 
     st.markdown("#### 👥 Agregar efectivos por dependencia y horario")
     r_col1, r_col2 = st.columns(2)
@@ -724,7 +880,7 @@ if st.session_state.es_admin:
             h_fin_regla.strftime("%H:%M"),
             cupo_regla
         )
-        st.success(f"Regla guardada: {dep_regla} ({h_ini_regla.strftime('%H:%M')} a {h_fin_regla.strftime('%H:%M')}) → {cupo_regla} efectivos.")
+        msg_ok(f"Regla guardada: {dep_regla} ({h_ini_regla.strftime('%H:%M')} a {h_fin_regla.strftime('%H:%M')}) → {cupo_regla} efectivos.")
         st.rerun()
 
     reglas_activas = cargar_reglas_cupo()
@@ -742,8 +898,8 @@ if st.session_state.es_admin:
     # ==========================================
     # GENERADOR DE QR DE ACCESO (GENERAL Y POR REPARTICIÓN)
     # ==========================================
-    st.divider()
-    st.subheader("📲 Generador de QR de Acceso")
+    separador()
+    seccion("Generador de QR de Acceso", "📲")
     st.caption("Pegá la URL pública de tu aplicación en Streamlit Cloud para generar los códigos QR listos para imprimir.")
     url_base = st.text_input(
         "URL base de la PWA",
@@ -781,7 +937,7 @@ if st.session_state.es_admin:
                 use_container_width=True
             )
 
-    st.divider()
+    separador()
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
         ws_acc = get_ws_acceso()
         cerrados = 0
@@ -802,15 +958,15 @@ if st.session_state.es_admin:
                         ws_acc.update_cell(fila, 10, dt_fin.strftime("%H:%M"))
                         cerrados += 1
         cargar_acceso_df.clear()
-        st.success(f"Turnos cerrados automáticamente: {cerrados}")
+        msg_ok(f"Turnos cerrados automáticamente: {cerrados}")
         st.rerun()
 
-    st.subheader("📋 Registros de Asistencia")
+    seccion("Registros de Asistencia", "📋")
     if df_acc.empty:
         st.write("Aún no hay registros en Acceso.")
     else:
         if not alertas_df.empty:
-            st.warning(f"⚠️ Hay {len(alertas_df)} alerta(s) de superposición para verificar.")
+            msg_warn(f"Hay {len(alertas_df)} alerta(s) de superposición para verificar.")
             st.dataframe(alertas_df.drop(columns=["_FILA_SHEET"]), use_container_width=True)
 
         filtro_rep = st.selectbox("Filtrar por Repartición", ["TODAS"] + REPARTICIONES)
@@ -819,13 +975,14 @@ if st.session_state.es_admin:
             df_vista = df_vista[df_vista["REPARTICION"] == filtro_rep]
         st.dataframe(df_vista, use_container_width=True)
 
+    footer()
     st.stop()
 
 # ==========================================
 # LOGIN DE ADMINISTRADOR (DISCRETO)
 # ==========================================
 if st.session_state.vista_admin_login:
-    st.subheader("🔐 Acceso Administrador")
+    seccion("Acceso Administrador", "🔐")
     dni_adm = st.text_input("DNI Administrador", autocomplete="off")
     clave_adm = st.text_input("Clave Personal", type="password")
     col1, col2 = st.columns(2)
@@ -839,24 +996,26 @@ if st.session_state.vista_admin_login:
                 st.session_state.vista_admin_login = False
                 st.rerun()
             else:
-                st.error("Credenciales incorrectas.")
+                msg_error("Credenciales incorrectas.")
     with col2:
         if st.button("↩️ Volver"):
             st.session_state.vista_admin_login = False
             st.rerun()
+    footer()
     st.stop()
 
 # ==========================================
 # PANTALLA DE MANTENIMIENTO
 # ==========================================
 if estado_app != "ACTIVO":
-    st.subheader("🚧 Sistema en Mantenimiento")
-    st.warning("La aplicación se encuentra temporalmente en mantenimiento. Intente nuevamente en unos minutos.")
+    seccion("Sistema en Mantenimiento", "🚧")
+    msg_warn("La aplicación se encuentra temporalmente en mantenimiento. Intente nuevamente en unos minutos.")
     st.markdown('<div class="admin-btn-wrap">', unsafe_allow_html=True)
     if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
+    footer()
     st.stop()
 
 # ==========================================
@@ -864,7 +1023,7 @@ if estado_app != "ACTIVO":
 # ==========================================
 if st.session_state.efectivo is None:
     if st.session_state.rep_qr_preseleccionada:
-        st.info(f"📲 Escaneaste el QR del puesto: **{st.session_state.rep_qr_preseleccionada}**. Ingresá tu DNI para continuar.")
+        msg_info(f"Escaneaste el QR del puesto: <b>{st.session_state.rep_qr_preseleccionada}</b>. Ingresá tu DNI para continuar.")
 
     st.markdown("""
         <div class="welcome-card">
@@ -879,12 +1038,12 @@ if st.session_state.efectivo is None:
         </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("🪪 Identificación del Efectivo")
+    seccion("Identificación del Efectivo", "🪪")
     dni_input = st.text_input("DNI", placeholder="", autocomplete="off")
     if st.button("➡️ Ingresar"):
         dni_l = limpiar_dni(dni_input)
         if not dni_l:
-            st.error("Ingresá un número de DNI válido.")
+            msg_error("Ingresá un número de DNI válido.")
         else:
             df_pers = cargar_personal()
             match = df_pers[df_pers["DNI_LIMPIO"] == dni_l]
@@ -902,56 +1061,58 @@ if st.session_state.efectivo is None:
                     st.session_state.reparticion_sel = None
                 st.rerun()
             else:
-                st.error("El DNI ingresado no figura en la nómina de Personal.")
+                msg_error("El DNI ingresado no figura en la nómina de Personal.")
 
-    st.divider()
+    separador()
     st.markdown('<div class="admin-btn-wrap">', unsafe_allow_html=True)
     if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
+    footer()
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 2: 6 BOTONES EN MOSAICO (2 FILAS x 3 BOTONES)
+# VISTA EFECTIVO - PANTALLA 2: MOSAICO 2x3 CON LINKS REALES
 # ==========================================
 ef = st.session_state.efectivo
 st.markdown(
     f'''
-    <div class="turno-banner">
-        👮‍♂️ {ef["jerarquia"]} {ef["nombre"]}
-        <div class="turno-banner-sub">{ef["dependencia"]}</div>
+    <div class="user-bar">
+        <div class="avatar">{iniciales(ef["nombre"])}</div>
+        <div>
+            <div class="user-name">👮‍♂️ {ef["jerarquia"]} {ef["nombre"]}</div>
+            <div class="user-dep">{ef["dependencia"]}</div>
+        </div>
     </div>
     ''',
     unsafe_allow_html=True
 )
 
 if st.session_state.reparticion_sel is None:
-    st.subheader("📍 Seleccioná la repartición")
-    st.markdown('<div class="mosaico-grid">', unsafe_allow_html=True)
-    for i in range(0, len(REPARTICIONES), 3):
-        cols = st.columns(3)
-        for j in range(3):
-            idx = i + j
-            if idx < len(REPARTICIONES):
-                rep_item = REPARTICIONES[idx]
-                with cols[j]:
-                    if st.button(f"🏢 {rep_item}", use_container_width=True, key=f"rep_{idx}"):
-                        st.session_state.reparticion_sel = rep_item
-                        st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
-    st.divider()
+    seccion("Seleccioná la repartición", "📍")
+    # Mosaico con links reales (?rep=...) — sin st.columns, sin rerun, sin spinner
+    botones_html = ""
+    for rep_item in REPARTICIONES:
+        from urllib.parse import quote
+        href = f"?{urlencode({'rep': rep_item})}"
+        botones_html += f'<a class="rep-btn" href="{href}">🏢 {rep_item}</a>'
+    st.markdown(f'<div class="mosaico-grid">{botones_html}</div>', unsafe_allow_html=True)
+
+    separador()
     if st.button("🚪 Salir / Cambiar DNI"):
         st.session_state.efectivo = None
         st.session_state.rep_qr_preseleccionada = None
+        st.query_params.clear()
         st.rerun()
+    footer()
     st.stop()
 
 # ==========================================
 # VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO INDEPENDIENTES
 # ==========================================
 rep_actual = st.session_state.reparticion_sel
-st.subheader(f"📍 Puesto: {rep_actual}")
+seccion(f"Puesto: {rep_actual}", "📍")
 
 ahora_sys = now_arg()
 df_acc = cargar_acceso_df()
@@ -966,7 +1127,7 @@ abiertos_propios = df_acc[
 tiene_abierto = not abiertos_propios.empty
 if tiene_abierto:
     reg_propio = abiertos_propios.iloc[-1]
-    st.info(f"Tenés un ingreso abierto desde las **{reg_propio['HORA_INGRESO']}** ({reg_propio['FECHA_INGRESO']}).")
+    msg_info(f"Tenés un ingreso abierto desde las <b>{reg_propio['HORA_INGRESO']}</b> ({reg_propio['FECHA_INGRESO']}).")
 
 col_ing, col_egr = st.columns(2)
 
@@ -978,7 +1139,7 @@ with col_ing:
 
     if st.button("🟢 MARCAR INGRESO", use_container_width=True, key="btn_ingreso"):
         if tiene_abierto:
-            st.warning("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
+            msg_warn("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
         else:
             ws_acc = get_ws_acceso()
             dt_ing_sel = TZ_ARG.localize(datetime.combine(fecha_ing, hora_ing))
@@ -1042,7 +1203,7 @@ with col_ing:
             ]
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
             cargar_acceso_df.clear()
-            st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
+            msg_ok("Ingreso registrado correctamente")
 
 with col_egr:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
@@ -1052,7 +1213,7 @@ with col_egr:
 
     if st.button("🔴 MARCAR EGRESO", use_container_width=True, key="btn_egreso"):
         if not tiene_abierto:
-            st.warning("No tenés un ingreso abierto en este puesto para marcar egreso.")
+            msg_warn("No tenés un ingreso abierto en este puesto para marcar egreso.")
         else:
             ws_acc = get_ws_acceso()
             reg_propio = abiertos_propios.iloc[-1]
@@ -1069,9 +1230,12 @@ with col_egr:
             ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%d/%m/%Y"))
             ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
             cargar_acceso_df.clear()
-            st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
+            msg_ok("Egreso registrado correctamente")
 
-st.divider()
+separador()
 if st.button("↩️ Volver a Reparticiones"):
     st.session_state.reparticion_sel = None
+    st.query_params.clear()
     st.rerun()
+
+footer()
