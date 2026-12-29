@@ -246,21 +246,25 @@ st.markdown("""
     }
 
     /* ---------- MOSAICO 2x3 CON st.columns + CSS ---------- */
-    /* Forzar grid 3 columnas SOLO en el bloque que contiene botones rep_* */
+    /* Matchear tanto el div contenedor como el button interno */
+    div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-rep_"]),
     div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) {
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
         gap: 10px !important;
         width: 100% !important;
     }
+    div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-rep_"]) > div[data-testid="column"],
+    div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-rep_"]) > div[data-testid="stColumn"],
     div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) > div[data-testid="column"],
     div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) > div[data-testid="stColumn"] {
         width: 100% !important;
         min-width: 0 !important;
         flex: unset !important;
     }
-    /* Estilo de los botones del mosaico (identificados por key rep_*) */
+    /* Estilo de los botones del mosaico (matchear ambas variantes) */
     div[class*="st-key-rep_"] .stButton > button,
+    div[class*="st-key-rep_"] button,
     button[class*="st-key-rep_"] {
         width: 100% !important;
         min-height: 112px !important;
@@ -403,10 +407,12 @@ st.markdown("""
         .header-inst { font-size: 1.05rem; }
         .header-sub { font-size: 0.8rem; }
         .badge-inst { font-size: 0.7rem; padding: 3px 10px; }
+        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-rep_"]),
         div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) {
             gap: 8px !important;
         }
         div[class*="st-key-rep_"] .stButton > button,
+        div[class*="st-key-rep_"] button,
         button[class*="st-key-rep_"] {
             min-height: 92px !important;
             font-size: 0.85rem !important;
@@ -777,8 +783,6 @@ if "vista_admin_login" not in st.session_state:
     st.session_state.vista_admin_login = False
 
 # Leer ?rep= SOLO cuando no hay efectivo logueado (QR en frío / recarga inicial)
-# No lo aplicamos si ya hay sesión activa para no pisar la selección manual
-# ni forzar recargas que perderían el session_state.
 if st.session_state.efectivo is None:
     _rep_qp = st.query_params.get("rep", "")
     if _rep_qp:
@@ -921,11 +925,14 @@ if st.session_state.es_admin:
     separador()
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
         ws_acc = get_ws_acceso()
-        cerrados = 0
+        updates = []
         for _, row in df_acc.iterrows():
             if not str(row["HORA_EGRESO"]).strip():
                 try:
-                    dt_ing = TZ_ARG.localize(datetime.strptime(f"{row['FECHA_INGRESO']} {row['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                    dt_ing = TZ_ARG.localize(datetime.strptime(
+                        f"{row['FECHA_INGRESO']} {row['HORA_INGRESO']}",
+                        "%d/%m/%Y %H:%M"
+                    ))
                 except Exception:
                     continue
                 ref = buscar_turno_referencia(servicios, row["REPARTICION"], dt_ing)
@@ -934,12 +941,18 @@ if st.session_state.es_admin:
                     if dt_fin < now_arg():
                         serv_calc = calcular_servicios(dt_ing, dt_fin)
                         fila = int(row["_FILA_SHEET"])
-                        ws_acc.update_cell(fila, 5, str(serv_calc))
-                        ws_acc.update_cell(fila, 9, dt_fin.strftime("%d/%m/%Y"))
-                        ws_acc.update_cell(fila, 10, dt_fin.strftime("%H:%M"))
-                        cerrados += 1
+                        updates.append({
+                            "range": f"E{fila}",
+                            "values": [[str(serv_calc)]]
+                        })
+                        updates.append({
+                            "range": f"I{fila}:J{fila}",
+                            "values": [[dt_fin.strftime("%d/%m/%Y"), dt_fin.strftime("%H:%M")]]
+                        })
+        if updates:
+            ws_acc.batch_update(updates)
         cargar_acceso_df.clear()
-        msg_ok(f"Turnos cerrados automáticamente: {cerrados}")
+        msg_ok(f"Turnos cerrados automáticamente: {len(updates) // 2}")
         st.rerun()
 
     seccion("Registros de Asistencia", "📋")
@@ -1040,7 +1053,6 @@ if st.session_state.efectivo is None:
                     st.session_state.reparticion_sel = st.session_state.rep_qr_preseleccionada
                 else:
                     st.session_state.reparticion_sel = None
-                # Limpiar el query param una vez consumido
                 if "rep" in st.query_params:
                     st.query_params.clear()
                 st.rerun()
@@ -1057,7 +1069,7 @@ if st.session_state.efectivo is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 2: MOSAICO CON st.button (MANTIENE SESIÓN)
+# VISTA EFECTIVO - PANTALLA 2: MOSAICO CON st.button
 # ==========================================
 ef = st.session_state.efectivo
 st.markdown(
@@ -1075,7 +1087,6 @@ st.markdown(
 
 if st.session_state.reparticion_sel is None:
     seccion("Seleccioná la repartición", "📍")
-    # Mosaico con st.button — mantiene session_state (no recarga el navegador)
     for i in range(0, len(REPARTICIONES), 3):
         cols = st.columns(3)
         for j in range(3):
@@ -1206,11 +1217,24 @@ with col_egr:
             reg_propio = abiertos_propios.iloc[-1]
             dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
             try:
-                dt_ing_reg = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                dt_ing_reg = TZ_ARG.localize(datetime.strptime(
+                    f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}",
+                    "%d/%m/%Y %H:%M"
+                ))
             except Exception:
                 dt_ing_reg = dt_egr_sel
-            if dt_egr_sel < dt_ing_reg:
+
+            # Caso 1: egreso mismo día pero hora menor → cruce de medianoche legítimo
+            if dt_egr_sel.date() == dt_ing_reg.date() and dt_egr_sel.time() < dt_ing_reg.time():
                 dt_egr_sel += timedelta(days=1)
+            # Caso 2: egreso antes del ingreso en fecha → error de carga, NO sumar día
+            elif dt_egr_sel < dt_ing_reg:
+                msg_error(
+                    "La fecha/hora de egreso es anterior a la de ingreso. "
+                    "Verificá los datos: no se registró el egreso."
+                )
+                st.stop()
+
             serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
             fila = int(reg_propio["_FILA_SHEET"])
             ws_acc.update_cell(fila, 5, str(serv_total))
@@ -1222,6 +1246,9 @@ with col_egr:
 separador()
 if st.button("↩️ Volver a Reparticiones"):
     st.session_state.reparticion_sel = None
+    st.session_state.rep_qr_preseleccionada = None
+    if "rep" in st.query_params:
+        st.query_params.clear()
     st.rerun()
 
 footer()
