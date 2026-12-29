@@ -895,7 +895,6 @@ with col_ing:
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
             cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
-            st.session_state.reparticion_sel = None
 
 with col_egr:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
@@ -923,7 +922,6 @@ with col_egr:
             ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
             cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
-            st.session_state.reparticion_sel = None
 
 st.divider()
 if st.button("↩️ Volver a Reparticiones"):
