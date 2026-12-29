@@ -437,11 +437,9 @@ def detectar_superposicion_mismo_efectivo(df_acc, dni, dt_nuevo_ini):
                     dt_fin_reg += timedelta(days=1)
             except Exception:
                 dt_fin_reg = dt_ini_reg + timedelta(hours=4)
-            # Superposición si el nuevo ingreso cae dentro de [inicio, fin) de un turno cerrado
             if dt_ini_reg <= dt_nuevo_ini < dt_fin_reg:
                 return f"{row['REPARTICION']} ({f_ing} {h_ing} a {f_egr} {h_egr})"
         else:
-            # Si el turno sigue abierto en cualquier repartición
             return f"{row['REPARTICION']} (turno abierto desde {f_ing} {h_ing})"
     return None
 
@@ -995,7 +993,7 @@ with col_ing:
             else:
                 estado_cruce = "REEMPLAZO"
 
-            # Validar superposición con cualquier turno abierto o cerrado del mismo DNI (sin bloquear)
+            # Validar superposición silenciosa (solo visible en Sheets y Panel Admin)
             conflicto = detectar_superposicion_mismo_efectivo(df_acc, ef["dni"], dt_ing_sel)
             if conflicto:
                 estado_cruce += f" | ALERTA: SUPERPOSICIÓN MISMO EFECTIVO ({conflicto})"
@@ -1045,8 +1043,6 @@ with col_ing:
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
             cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
-            if conflicto:
-                st.warning(f"ℹ️ Se dejó constancia para verificación del Administrador por superposición con: **{conflicto}**.")
 
 with col_egr:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
