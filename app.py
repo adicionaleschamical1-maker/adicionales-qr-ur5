@@ -12,8 +12,8 @@ import uuid
 # CONFIGURACIÓN GENERAL
 # ==========================================
 st.set_page_config(
-    page_title="Asistencia Adicionales UR5",
-    page_icon="🛡️",
+    page_title="UR V - Asistencia Adicionales",
+    page_icon="👮‍♂️",
     layout="centered",
     initial_sidebar_state="collapsed"
 )
@@ -45,27 +45,159 @@ HEADERS_ACCESO = [
     "ID_REGISTRO"
 ]
 
-# Estilos móviles cómodos
+# ==========================================
+# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V)
+# ==========================================
 st.markdown("""
     <style>
-    .stButton > button {
-        width: 100%;
-        padding: 0.9rem 0.6rem;
-        font-size: 1.05rem;
-        font-weight: 600;
-        border-radius: 10px;
-        margin-bottom: 0.35rem;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
     }
-    .ok-box {
+    .stApp {
+        background-color: #f4f7f9;
+    }
+
+    .header-container {
+        background: linear-gradient(135deg, #001f3f 0%, #003366 100%);
+        color: white;
         padding: 1rem;
         border-radius: 10px;
-        background-color: #d1e7dd;
-        color: #0f5132;
-        font-weight: 600;
         text-align: center;
-        margin: 1rem 0;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 4px 10px rgba(0,31,63,0.18);
+        border-bottom: 3px solid #D4AF37;
+    }
+    .header-inst {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+    }
+    .header-sub {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #e2e8f0;
+        margin-top: 2px;
+    }
+    .badge-inst {
+        background: rgba(212, 175, 55, 0.18);
+        border: 1px solid #D4AF37;
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #FFD700;
+        letter-spacing: 0.8px;
+        margin-top: 4px;
+    }
+
+    h1, h2, h3, h4 {
+        color: #002060 !important;
+        font-weight: 700 !important;
+    }
+
+    .kpi-card {
+        background: white;
+        border-radius: 10px;
+        padding: 12px 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        border-left: 4px solid #002060;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 82px;
+        margin-bottom: 8px;
+    }
+    .kpi-title {
+        font-size: 0.65rem;
+        color: #64748b;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .kpi-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #002060;
+        margin-top: 4px;
+    }
+    .kpi-alert { border-left-color: #d9534f; }
+    .kpi-alert .kpi-value { color: #d9534f; }
+
+    input, textarea, select {
+        border-radius: 8px !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+
+    .stButton > button, div.stFormSubmitButton > button {
+        width: 100%;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
+        background-color: #002060 !important;
+        color: white !important;
+        border: none !important;
+        padding: 0.7rem 0.8rem !important;
+        box-shadow: 0 2px 4px rgba(0,32,96,0.18) !important;
+        margin-bottom: 0.3rem;
+    }
+    .stButton > button:hover, div.stFormSubmitButton > button:hover {
+        background-color: #003366 !important;
+    }
+
+    .ok-box {
+        background: #ffffff;
+        border-left: 4px solid #28a745;
+        padding: 12px 14px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        color: #1e7e34;
+        font-weight: 700;
+        text-align: center;
+        margin: 12px 0;
+    }
+
+    .info-box {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #d97706;
+        padding: 12px 14px;
+        border-radius: 8px;
+        margin: 12px 0;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: #1e293b;
+    }
+
+    .turno-banner {
+        padding: 8px 12px;
+        border-radius: 6px;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.88rem;
+        letter-spacing: 0.4px;
+        margin-bottom: 10px;
+        background: #003366;
+        text-align: center;
+    }
+
+    div[data-testid="stNotification"] {
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 0.85rem;
     }
     </style>
+
+    <div class="header-container">
+        <div class="header-inst">👮‍♂️ POLICÍA DE LA PROVINCIA DE LA RIOJA</div>
+        <div class="header-sub">UNIDAD REGIONAL QUINTA — ASISTENCIA ADICIONALES</div>
+        <div class="badge-inst">REGISTRO OPERATIVO</div>
+    </div>
 """, unsafe_allow_html=True)
 
 # ==========================================
@@ -95,7 +227,6 @@ def calcular_servicios(dt_inicio, dt_fin):
         return 1
     if diff_min <= 270:
         return 1
-    # Cada bloque extra de 240 min después de los primeros 270 min
     extra = diff_min - 270
     return 1 + int((extra - 1) // 240) + 1
 
@@ -193,7 +324,6 @@ def cargar_encargados():
     rows = ws.get_all_values()
     if len(rows) < 2:
         return pd.DataFrame()
-    # Solo columnas A-F
     enc = [r[:6] + [""] * (6 - len(r)) for r in rows[1:]]
     df = pd.DataFrame(enc, columns=["DNI", "Nombre", "Dependencia", "Rol", "Clave", "Clave Personal"])
     df["DNI_LIMPIO"] = df["DNI"].apply(limpiar_dni)
@@ -249,7 +379,6 @@ def buscar_turno_referencia(servicios, reparticion, dt_ref):
         ini, fin = parsear_rango_horario(s["Fecha"], s["Horario"])
         if not ini or not fin:
             continue
-        # Tolerancia de 60 min antes del inicio y 30 min después del fin
         if (ini - timedelta(minutes=60)) <= dt_ref <= (fin + timedelta(minutes=30)):
             mejor = {
                 "Efectivo_Designado": s["Efectivo_Designado"],
@@ -286,25 +415,45 @@ except Exception as e:
 # MODO ADMINISTRADOR
 # ==========================================
 if st.session_state.es_admin:
-    st.title("Panel Administrador UR5")
+    st.subheader("⚙️ Panel Administrador UR5")
+    df_acc, ws_acc = cargar_acceso_df()
+    servicios = cargar_servicios()
+
+    total_reg = len(df_acc)
+    abiertos = len(df_acc[df_acc["HORA_EGRESO"] == ""]) if not df_acc.empty else 0
+    alertas_df = (
+        df_acc[df_acc["ESTADO_CRUCE"].str.contains("ALERTA|SUPERPOSICION", case=False, na=False)]
+        if not df_acc.empty else pd.DataFrame()
+    )
+    cant_alertas = len(alertas_df)
+
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-title">Registros</div><div class="kpi-value">{total_reg}</div></div>', unsafe_allow_html=True)
+    with k2:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-title">En Curso</div><div class="kpi-value">{abiertos}</div></div>', unsafe_allow_html=True)
+    with k3:
+        clase_alerta = "kpi-card kpi-alert" if cant_alertas > 0 else "kpi-card"
+        st.markdown(f'<div class="{clase_alerta}"><div class="kpi-title">Alertas</div><div class="kpi-value">{cant_alertas}</div></div>', unsafe_allow_html=True)
+
     col_a, col_b = st.columns(2)
     with col_a:
-        st.info(f"Estado del sistema: **{estado_app}**")
+        st.markdown(f'<div class="info-box">Estado del sistema: <b>{estado_app}</b></div>', unsafe_allow_html=True)
     with col_b:
-        if st.button("Cerrar sesión Admin"):
+        if st.button("🚪 Cerrar sesión Admin"):
             st.session_state.es_admin = False
             st.rerun()
 
     st.divider()
-    st.subheader("Configuración rápida")
+    st.subheader("🔧 Configuración rápida")
     c1, c2 = st.columns(2)
     with c1:
         if estado_app == "ACTIVO":
-            if st.button("Activ. Modo Mantenimiento"):
+            if st.button("🚧 Activar Modo Mantenimiento"):
                 actualizar_config(nuevo_estado="MANTENIMIENTO")
                 st.rerun()
         else:
-            if st.button("Desact. Modo Mantenimiento"):
+            if st.button("🟢 Desactivar Modo Mantenimiento"):
                 actualizar_config(nuevo_estado="ACTIVO")
                 st.rerun()
     with c2:
@@ -314,11 +463,7 @@ if st.session_state.es_admin:
             st.success(f"Cupo actualizado a {nuevo_cupo}")
 
     st.divider()
-    df_acc, ws_acc = cargar_acceso_df()
-    servicios = cargar_servicios()
-
-    # Botón para cerrar turnos sin egreso con la hora límite de referencia
-    if st.button("Cerrar turnos pendientes con hora límite"):
+    if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
         cerrados = 0
         for _, row in df_acc.iterrows():
             if not str(row["HORA_EGRESO"]).strip():
@@ -338,14 +483,13 @@ if st.session_state.es_admin:
         st.success(f"Turnos cerrados automáticamente: {cerrados}")
         st.rerun()
 
-    st.subheader("Registros de Asistencia")
+    st.subheader("📋 Registros de Asistencia")
     if df_acc.empty:
         st.write("Aún no hay registros en Acceso.")
     else:
-        alertas = df_acc[df_acc["ESTADO_CRUCE"].str.contains("ALERTA|SUPERPOSICION", case=False, na=False)]
-        if not alertas.empty:
-            st.warning(f"Hay {len(alertas)} alerta(s) de superposición para verificar.")
-            st.dataframe(alertas.drop(columns=["_FILA_SHEET"]), use_container_width=True)
+        if not alertas_df.empty:
+            st.warning(f"⚠️ Hay {len(alertas_df)} alerta(s) de superposición para verificar.")
+            st.dataframe(alertas_df.drop(columns=["_FILA_SHEET"]), use_container_width=True)
 
         filtro_rep = st.selectbox("Filtrar por Repartición", ["TODAS"] + REPARTICIONES)
         df_vista = df_acc.drop(columns=["_FILA_SHEET"])
@@ -359,12 +503,12 @@ if st.session_state.es_admin:
 # LOGIN DE ADMINISTRADOR (DISCRETO)
 # ==========================================
 if st.session_state.vista_admin_login:
-    st.title("Acceso Administrador")
+    st.subheader("🔐 Acceso Administrador")
     dni_adm = st.text_input("DNI Administrador")
     clave_adm = st.text_input("Clave Personal", type="password")
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("Ingresar como Admin"):
+        if st.button("✅ Ingresar como Admin"):
             df_enc = cargar_encargados()
             dni_l = limpiar_dni(dni_adm)
             match = df_enc[(df_enc["DNI_LIMPIO"] == dni_l) & (df_enc["Rol"].str.upper() == "ADMINISTRADOR")]
@@ -375,7 +519,7 @@ if st.session_state.vista_admin_login:
             else:
                 st.error("Credenciales incorrectas.")
     with col2:
-        if st.button("Volver"):
+        if st.button("↩️ Volver"):
             st.session_state.vista_admin_login = False
             st.rerun()
     st.stop()
@@ -384,9 +528,9 @@ if st.session_state.vista_admin_login:
 # PANTALLA DE MANTENIMIENTO
 # ==========================================
 if estado_app != "ACTIVO":
-    st.title("Sistema en Mantenimiento")
+    st.subheader("🚧 Sistema en Mantenimiento")
     st.warning("La aplicación se encuentra temporalmente en mantenimiento. Intente nuevamente en unos minutos.")
-    if st.button("Acceso Administrador"):
+    if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
     st.stop()
@@ -394,12 +538,11 @@ if estado_app != "ACTIVO":
 # ==========================================
 # VISTA EFECTIVO - PANTALLA 1: LOGIN DNI
 # ==========================================
-st.title("🛡️ Registro de Servicios")
-
 if st.session_state.efectivo is None:
+    st.subheader("🪪 Identificación del Efectivo")
     st.write("Ingresá tu **DNI** (sin puntos ni espacios) para registrar tu asistencia.")
     dni_input = st.text_input("DNI", placeholder="Ej: 30588807")
-    if st.button("Ingresar"):
+    if st.button("➡️ Ingresar"):
         dni_l = limpiar_dni(dni_input)
         if not dni_l:
             st.error("Ingresá un número de DNI válido.")
@@ -420,7 +563,7 @@ if st.session_state.efectivo is None:
                 st.error("El DNI ingresado no figura en la nómina de Personal.")
 
     st.divider()
-    if st.button("Acceso Administrador"):
+    if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
     st.stop()
@@ -429,16 +572,19 @@ if st.session_state.efectivo is None:
 # VISTA EFECTIVO - PANTALLA 2: 6 BOTONES
 # ==========================================
 ef = st.session_state.efectivo
-st.caption(f"Efectivo: **{ef['jerarquia']} {ef['nombre']}** ({ef['dependencia']})")
+st.markdown(
+    f'<div class="turno-banner">👮‍♂️ {ef["jerarquia"]} {ef["nombre"]} — {ef["dependencia"]}</div>',
+    unsafe_allow_html=True
+)
 
 if st.session_state.reparticion_sel is None:
-    st.subheader("Seleccioná la repartición:")
+    st.subheader("📍 Seleccioná la repartición")
     for rep in REPARTICIONES:
-        if st.button(rep):
+        if st.button(f"🏢 {rep}"):
             st.session_state.reparticion_sel = rep
             st.rerun()
     st.divider()
-    if st.button("Salir / Cambiar DNI"):
+    if st.button("🚪 Salir / Cambiar DNI"):
         st.session_state.efectivo = None
         st.rerun()
     st.stop()
@@ -447,13 +593,21 @@ if st.session_state.reparticion_sel is None:
 # VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO
 # ==========================================
 rep_actual = st.session_state.reparticion_sel
-st.subheader(f"Puesto: {rep_actual}")
-ahora = now_arg()
-st.write(f"Fecha y hora actual: **{ahora.strftime('%d/%m/%Y %H:%M')}**")
+st.subheader(f"📍 Puesto: {rep_actual}")
+
+ahora_sys = now_arg()
+st.markdown(
+    f'<div class="info-box">📅 Fecha del sistema: <b>{ahora_sys.strftime("%d/%m/%Y")}</b></div>',
+    unsafe_allow_html=True
+)
+
+# El efectivo define la hora (precargada con la hora actual)
+hora_elegida = st.time_input("🕒 Hora de registro", value=ahora_sys.time(), step=60)
+ahora = TZ_ARG.localize(datetime.combine(ahora_sys.date(), hora_elegida))
 
 df_acc, ws_acc = cargar_acceso_df()
 
-# Buscar si este mismo efectivo tiene un turno abierto hoy/ayer en esta repartición
+# Buscar si este mismo efectivo tiene un turno abierto en esta repartición
 abiertos_propios = df_acc[
     (df_acc["DNI"] == ef["dni"]) &
     (df_acc["REPARTICION"] == rep_actual) &
@@ -463,19 +617,22 @@ abiertos_propios = df_acc[
 if not abiertos_propios.empty:
     reg_propio = abiertos_propios.iloc[-1]
     st.info(f"Tenés un ingreso abierto desde las **{reg_propio['HORA_INGRESO']}** ({reg_propio['FECHA']}).")
-    if st.button("MARCAR EGRESO", type="primary"):
+    if st.button("🔴 MARCAR EGRESO", type="primary"):
         try:
             dt_ing = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
         except Exception:
             dt_ing = ahora
-        serv_total = calcular_servicios(dt_ing, ahora)
+        dt_egr = ahora
+        if dt_egr < dt_ing:
+            dt_egr += timedelta(days=1)
+        serv_total = calcular_servicios(dt_ing, dt_egr)
         fila = int(reg_propio["_FILA_SHEET"])
         ws_acc.update_cell(fila, 5, str(serv_total))
-        ws_acc.update_cell(fila, 9, ahora.strftime("%H:%M"))
+        ws_acc.update_cell(fila, 9, dt_egr.strftime("%H:%M"))
         st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
         st.session_state.reparticion_sel = None
 else:
-    if st.button("MARCAR INGRESO", type="primary"):
+    if st.button("🟢 MARCAR INGRESO", type="primary"):
         servicios = cargar_servicios()
         ref = buscar_turno_referencia(servicios, rep_actual, ahora)
         designado = ref["Efectivo_Designado"] if ref else ""
@@ -504,14 +661,12 @@ else:
                 dt_ing_otro = ahora
                 minutos_desde_otro = 999
 
-            # Si pasó al menos 3 hs (180 min), lo tomamos como relevo y cerramos al anterior
             if minutos_desde_otro >= 180:
                 serv_otro = calcular_servicios(dt_ing_otro, ahora)
                 fila_otro = int(reg_otro["_FILA_SHEET"])
                 ws_acc.update_cell(fila_otro, 5, str(serv_otro))
                 ws_acc.update_cell(fila_otro, 9, ahora.strftime("%H:%M"))
             else:
-                # Superposición dentro del mismo bloque -> alerta silenciosa
                 estado_cruce += " | ALERTA: SUPERPOSICIÓN"
 
         id_reg = uuid.uuid4().hex[:8].upper()
@@ -533,6 +688,6 @@ else:
         st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
         st.session_state.reparticion_sel = None
 
-if st.button("Volver a Reparticiones"):
+if st.button("↩️ Volver a Reparticiones"):
     st.session_state.reparticion_sel = None
     st.rerun()
