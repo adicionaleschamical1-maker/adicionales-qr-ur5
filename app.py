@@ -160,6 +160,19 @@ st.markdown("""
         border: 1px solid #cbd5e1 !important;
     }
 
+    /* CAMPOS DE FECHA Y HORA MÁS GRANDES */
+    .fecha-hora-wrap label p {
+        font-size: 1.05rem !important;
+        font-weight: 700 !important;
+        color: #002060 !important;
+    }
+    .fecha-hora-wrap input {
+        font-size: 1.25rem !important;
+        font-weight: 700 !important;
+        min-height: 52px !important;
+        padding: 0.6rem 0.8rem !important;
+    }
+
     /* BOTONES GRANDES CON EFECTO 3D */
     .stButton > button, div.stFormSubmitButton > button {
         width: 100% !important;
@@ -188,16 +201,16 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
     }
 
-    /* BOTONES MOSAICO PARA REPARTICIONES */
+    /* BOTONES MOSAICO PARA REPARTICIONES (MÁS ALTOS) */
     .mosaico-grid .stButton > button {
         width: 100% !important;
-        min-height: 78px !important;
-        font-size: 1.08rem !important;
+        min-height: 100px !important;
+        font-size: 1.12rem !important;
         font-weight: 800 !important;
         border-radius: 14px !important;
-        padding: 1rem 0.8rem !important;
+        padding: 1.1rem 0.9rem !important;
         border-bottom: 6px solid #001133 !important;
-        margin-bottom: 0.65rem !important;
+        margin-bottom: 0.7rem !important;
         white-space: normal !important;
         line-height: 1.25 !important;
     }
@@ -236,10 +249,10 @@ st.markdown("""
         background: #fffbeb;
         border: 1px solid #fde68a;
         border-left: 5px solid #d97706;
-        padding: 12px 14px;
+        padding: 14px 16px;
         border-radius: 10px;
         margin: 10px 0;
-        font-size: 0.9rem;
+        font-size: 0.95rem;
         line-height: 1.45;
         color: #1e293b;
     }
@@ -711,7 +724,7 @@ if st.session_state.efectivo is None:
             <ol class="steps-list">
                 <li>Ingresá tu <b>DNI</b> (sin puntos ni espacios).</li>
                 <li>Elegí el <b>puesto o repartición</b>.</li>
-                <li>Confirmá tu <b>hora de ingreso o egreso</b>.</li>
+                <li>Confirmá tu <b>fecha y hora de ingreso o egreso</b>.</li>
             </ol>
         </div>
     """, unsafe_allow_html=True)
@@ -785,14 +798,16 @@ rep_actual = st.session_state.reparticion_sel
 st.subheader(f"📍 Puesto: {rep_actual}")
 
 ahora_sys = now_arg()
-st.markdown(
-    f'<div class="info-box">📅 Fecha del sistema: <b>{ahora_sys.strftime("%d/%m/%Y")}</b></div>',
-    unsafe_allow_html=True
-)
 
-# El efectivo define la hora (precargada con la hora actual)
-hora_elegida = st.time_input("🕒 Hora de registro", value=ahora_sys.time(), step=60)
-ahora = TZ_ARG.localize(datetime.combine(ahora_sys.date(), hora_elegida))
+st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
+f_col, h_col = st.columns(2)
+with f_col:
+    fecha_elegida = st.date_input("📅 Fecha de registro", value=ahora_sys.date(), format="DD/MM/YYYY")
+with h_col:
+    hora_elegida = st.time_input("🕒 Hora de registro", value=ahora_sys.time(), step=60)
+st.markdown('</div>', unsafe_allow_html=True)
+
+ahora = TZ_ARG.localize(datetime.combine(fecha_elegida, hora_elegida))
 
 df_acc, ws_acc = cargar_acceso_df()
 
