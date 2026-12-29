@@ -50,7 +50,7 @@ HEADERS_ACCESO = [
 ]
 
 # ==========================================
-# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO)
+# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO 2x3)
 # ==========================================
 st.markdown("""
     <style>
@@ -205,16 +205,16 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
     }
 
-    /* BOTONES MOSAICO PARA REPARTICIONES (MÁS ALTOS) */
+    /* BOTONES MOSAICO PARA REPARTICIONES (2 FILAS x 3 BOTONES) */
     .mosaico-grid .stButton > button {
         width: 100% !important;
-        min-height: 100px !important;
-        font-size: 1.12rem !important;
+        min-height: 112px !important;
+        font-size: 1.15rem !important;
         font-weight: 800 !important;
         border-radius: 14px !important;
-        padding: 1.1rem 0.9rem !important;
+        padding: 1.15rem 0.7rem !important;
         border-bottom: 6px solid #001133 !important;
-        margin-bottom: 0.7rem !important;
+        margin-bottom: 0.75rem !important;
         white-space: normal !important;
         line-height: 1.25 !important;
     }
@@ -261,17 +261,27 @@ st.markdown("""
         color: #1e293b;
     }
 
+    /* BANNER DEL EFECTIVO MÁS GRANDE PARA TELÉFONO */
     .turno-banner {
-        padding: 10px 12px;
-        border-radius: 8px;
+        padding: 16px 14px;
+        border-radius: 12px;
         color: #ffffff;
-        font-weight: 700;
-        font-size: 0.92rem;
-        letter-spacing: 0.3px;
-        margin-bottom: 12px;
+        font-weight: 800;
+        font-size: 1.3rem;
+        line-height: 1.35;
+        letter-spacing: 0.4px;
+        margin-bottom: 14px;
         background: linear-gradient(135deg, #003366 0%, #002060 100%);
         text-align: center;
-        box-shadow: 0 3px 8px rgba(0,32,96,0.2);
+        box-shadow: 0 5px 12px rgba(0,32,96,0.24);
+        border-left: 5px solid #D4AF37;
+    }
+    .turno-banner-sub {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        margin-top: 4px;
+        letter-spacing: 0.5px;
     }
 
     div[data-testid="stNotification"] {
@@ -847,30 +857,32 @@ if st.session_state.efectivo is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 2: 6 BOTONES EN MOSAICO (2x3)
+# VISTA EFECTIVO - PANTALLA 2: 6 BOTONES EN MOSAICO (2 FILAS x 3 BOTONES)
 # ==========================================
 ef = st.session_state.efectivo
 st.markdown(
-    f'<div class="turno-banner">👮‍♂️ {ef["jerarquia"]} {ef["nombre"]} — {ef["dependencia"]}</div>',
+    f'''
+    <div class="turno-banner">
+        👮‍♂️ {ef["jerarquia"]} {ef["nombre"]}
+        <div class="turno-banner-sub">{ef["dependencia"]}</div>
+    </div>
+    ''',
     unsafe_allow_html=True
 )
 
 if st.session_state.reparticion_sel is None:
     st.subheader("📍 Seleccioná la repartición")
     st.markdown('<div class="mosaico-grid">', unsafe_allow_html=True)
-    for i in range(0, len(REPARTICIONES), 2):
-        col1, col2 = st.columns(2)
-        with col1:
-            rep1 = REPARTICIONES[i]
-            if st.button(f"🏢 {rep1}", use_container_width=True, key=f"rep_{i}"):
-                st.session_state.reparticion_sel = rep1
-                st.rerun()
-        with col2:
-            if i + 1 < len(REPARTICIONES):
-                rep2 = REPARTICIONES[i + 1]
-                if st.button(f"🏢 {rep2}", use_container_width=True, key=f"rep_{i+1}"):
-                    st.session_state.reparticion_sel = rep2
-                    st.rerun()
+    for i in range(0, len(REPARTICIONES), 3):
+        cols = st.columns(3)
+        for j in range(3):
+            idx = i + j
+            if idx < len(REPARTICIONES):
+                rep_item = REPARTICIONES[idx]
+                with cols[j]:
+                    if st.button(f"🏢 {rep_item}", use_container_width=True, key=f"rep_{idx}"):
+                        st.session_state.reparticion_sel = rep_item
+                        st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
     st.divider()
     if st.button("🚪 Salir / Cambiar DNI"):
