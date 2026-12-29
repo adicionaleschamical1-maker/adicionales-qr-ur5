@@ -162,15 +162,15 @@ st.markdown("""
 
     /* CAMPOS DE FECHA Y HORA MÁS GRANDES */
     .fecha-hora-wrap label p {
-        font-size: 1.05rem !important;
+        font-size: 1rem !important;
         font-weight: 700 !important;
         color: #002060 !important;
     }
     .fecha-hora-wrap input {
-        font-size: 1.25rem !important;
+        font-size: 1.2rem !important;
         font-weight: 700 !important;
-        min-height: 52px !important;
-        padding: 0.6rem 0.8rem !important;
+        min-height: 50px !important;
+        padding: 0.55rem 0.75rem !important;
     }
 
     /* BOTONES GRANDES CON EFECTO 3D */
@@ -792,23 +792,12 @@ if st.session_state.reparticion_sel is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO (AMBOS BOTONES VISIBLES)
+# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO INDEPENDIENTES
 # ==========================================
 rep_actual = st.session_state.reparticion_sel
 st.subheader(f"📍 Puesto: {rep_actual}")
 
 ahora_sys = now_arg()
-
-st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
-f_col, h_col = st.columns(2)
-with f_col:
-    fecha_elegida = st.date_input("📅 Fecha de registro", value=ahora_sys.date(), format="DD/MM/YYYY")
-with h_col:
-    hora_elegida = st.time_input("🕒 Hora de registro", value=ahora_sys.time(), step=60)
-st.markdown('</div>', unsafe_allow_html=True)
-
-ahora = TZ_ARG.localize(datetime.combine(fecha_elegida, hora_elegida))
-
 df_acc, ws_acc = cargar_acceso_df()
 
 # Buscar si este mismo efectivo tiene un turno abierto en esta repartición
@@ -826,12 +815,18 @@ if tiene_abierto:
 col_ing, col_egr = st.columns(2)
 
 with col_ing:
+    st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
+    fecha_ing = st.date_input("📅 Fecha ingreso", value=ahora_sys.date(), format="DD/MM/YYYY", key="fecha_ing")
+    hora_ing = st.time_input("🕒 Hora ingreso", value=ahora_sys.time(), step=60, key="hora_ing")
+    st.markdown('</div>', unsafe_allow_html=True)
+
     if st.button("🟢 MARCAR INGRESO", use_container_width=True, key="btn_ingreso"):
         if tiene_abierto:
             st.warning("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
         else:
+            dt_ing_sel = TZ_ARG.localize(datetime.combine(fecha_ing, hora_ing))
             servicios = cargar_servicios()
-            ref = buscar_turno_referencia(servicios, rep_actual, ahora)
+            ref = buscar_turno_referencia(servicios, rep_actual, dt_ing_sel)
             designado = ref["Efectivo_Designado"] if ref else ""
 
             if not designado:
@@ -841,8 +836,7 @@ with col_ing:
             else:
                 estado_cruce = "REEMPLAZO"
 
-            # Cupo aplicable según repartición y horario
-            cupo_aplicable = obtener_cupo_aplicable(rep_actual, ahora, cupo_default)
+            cupo_aplicable = obtener_cupo_aplicable(rep_actual, dt_ing_sel, cupo_default)
 
             abiertos_otros = df_acc[
                 (df_acc["DNI"] != ef["dni"]) &
@@ -854,16 +848,16 @@ with col_ing:
                 reg_otro = abiertos_otros.iloc[-1]
                 try:
                     dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
-                    minutos_desde_otro = (ahora - dt_ing_otro).total_seconds() / 60.0
+                    minutos_desde_otro = (dt_ing_sel - dt_ing_otro).total_seconds() / 60.0
                 except Exception:
-                    dt_ing_otro = ahora
+                    dt_ing_otro = dt_ing_sel
                     minutos_desde_otro = 999
 
                 if minutos_desde_otro >= 180:
-                    serv_otro = calcular_servicios(dt_ing_otro, ahora)
+                    serv_otro = calcular_servicios(dt_ing_otro, dt_ing_sel)
                     fila_otro = int(reg_otro["_FILA_SHEET"])
                     ws_acc.update_cell(fila_otro, 5, str(serv_otro))
-                    ws_acc.update_cell(fila_otro, 9, ahora.strftime("%H:%M"))
+                    ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%H:%M"))
                 else:
                     estado_cruce += " | ALERTA: SUPERPOSICIÓN"
 
@@ -875,8 +869,8 @@ with col_ing:
                 ef["dependencia"],
                 "1",
                 rep_actual,
-                ahora.strftime("%d/%m/%Y"),
-                ahora.strftime("%H:%M"),
+                dt_ing_sel.strftime("%d/%m/%Y"),
+                dt_ing_sel.strftime("%H:%M"),
                 "",
                 designado,
                 estado_cruce,
@@ -887,22 +881,27 @@ with col_ing:
             st.session_state.reparticion_sel = None
 
 with col_egr:
+    st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
+    fecha_egr = st.date_input("📅 Fecha egreso", value=ahora_sys.date(), format="DD/MM/YYYY", key="fecha_egr")
+    hora_egr = st.time_input("🕒 Hora egreso", value=ahora_sys.time(), step=60, key="hora_egr")
+    st.markdown('</div>', unsafe_allow_html=True)
+
     if st.button("🔴 MARCAR EGRESO", use_container_width=True, key="btn_egreso"):
         if not tiene_abierto:
             st.warning("No tenés un ingreso abierto en este puesto para marcar egreso.")
         else:
             reg_propio = abiertos_propios.iloc[-1]
+            dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
             try:
-                dt_ing = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                dt_ing_reg = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
             except Exception:
-                dt_ing = ahora
-            dt_egr = ahora
-            if dt_egr < dt_ing:
-                dt_egr += timedelta(days=1)
-            serv_total = calcular_servicios(dt_ing, dt_egr)
+                dt_ing_reg = dt_egr_sel
+            if dt_egr_sel < dt_ing_reg:
+                dt_egr_sel += timedelta(days=1)
+            serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
             fila = int(reg_propio["_FILA_SHEET"])
             ws_acc.update_cell(fila, 5, str(serv_total))
-            ws_acc.update_cell(fila, 9, dt_egr.strftime("%H:%M"))
+            ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%H:%M"))
             st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
             st.session_state.reparticion_sel = None
 
