@@ -19,7 +19,7 @@ st.set_page_config(
     page_icon="👮‍♂️",
     layout="centered",
     initial_sidebar_state="collapsed",
-    menu_items={}  # sin "Get help", "Report a bug", etc.
+    menu_items={}
 )
 
 SHEET_ID = "1Os5oqK38xsFieNL8SXOd2f-dJlt3TMAmQ2YiHnw9uNk"
@@ -51,7 +51,7 @@ HEADERS_ACCESO = [
 ]
 
 # ==========================================
-# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO 2x3 FIJO)
+# ESTILOS VISUALES
 # ==========================================
 st.markdown("""
     <style>
@@ -61,9 +61,7 @@ st.markdown("""
         font-family: 'Inter', sans-serif;
         font-size: 14px;
     }
-    .stApp {
-        background-color: #f4f7f9;
-    }
+    .stApp { background-color: #f4f7f9; }
 
     /* ---------- OCULTAR CHROME DE STREAMLIT ---------- */
     #MainMenu { visibility: hidden; }
@@ -74,7 +72,7 @@ st.markdown("""
     div[data-testid="stStatusWidget"] { display: none; }
     div[data-testid="stSpinner"] { display: none !important; }
 
-    /* ---------- CONTENEDOR TIPO WEB (centrado, max-width) ---------- */
+    /* ---------- CONTENEDOR TIPO WEB ---------- */
     .block-container {
         padding-top: 0.5rem !important;
         padding-bottom: 2rem !important;
@@ -128,7 +126,6 @@ st.markdown("""
         font-weight: 700 !important;
     }
 
-    /* ---------- TÍTULOS DE SECCIÓN PROPIOS ---------- */
     .sec-title {
         font-size: 1.15rem;
         font-weight: 700;
@@ -137,8 +134,6 @@ st.markdown("""
         padding-bottom: 6px;
         border-bottom: 2px solid #e2e8f0;
     }
-
-    /* ---------- SEPARADOR PROPIO ---------- */
     .sep {
         border: none;
         border-top: 1px solid #e2e8f0;
@@ -204,9 +199,7 @@ st.markdown("""
 
     /* ---------- INPUTS FECHA/HORA SIN ÍCONO NATIVO ---------- */
     div[data-testid="stDateInput"] svg,
-    div[data-testid="stTimeInput"] svg {
-        display: none !important;
-    }
+    div[data-testid="stTimeInput"] svg { display: none !important; }
     div[data-testid="stDateInput"] input,
     div[data-testid="stTimeInput"] input {
         background: #fff !important;
@@ -252,42 +245,33 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
     }
 
-    /* ---------- MOSAICO 2x3 CON LINKS REALES (SIN st.columns) ---------- */
-    .mosaico-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        width: 100%;
-        margin-bottom: 0.6rem;
+    /* ---------- MOSAICO 2x3 CON st.columns + CSS ---------- */
+    /* Forzar grid 3 columnas SOLO en el bloque que contiene botones rep_* */
+    div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+        width: 100% !important;
     }
-    .rep-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 112px;
-        border-radius: 14px;
-        background: linear-gradient(180deg, #003380 0%, #002060 100%);
-        color: #ffffff !important;
-        font-weight: 800;
-        font-size: 1.05rem;
-        text-decoration: none !important;
-        border: 1px solid #001540;
-        border-bottom: 6px solid #001133;
-        text-align: center;
-        padding: 0.9rem 0.45rem;
-        line-height: 1.2;
-        transition: transform 0.12s ease, box-shadow 0.12s ease;
-        box-shadow: 0 5px 10px rgba(0, 20, 60, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) > div[data-testid="column"],
+    div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) > div[data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: unset !important;
     }
-    .rep-btn:hover {
-        background: linear-gradient(180deg, #0040a0 0%, #002a7a 100%);
-        transform: translateY(-1px);
-        box-shadow: 0 7px 14px rgba(0, 20, 60, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
-    .rep-btn:active {
-        transform: translateY(3px);
-        border-bottom: 2px solid #001133;
-        box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22);
+    /* Estilo de los botones del mosaico (identificados por key rep_*) */
+    div[class*="st-key-rep_"] .stButton > button,
+    button[class*="st-key-rep_"] {
+        width: 100% !important;
+        min-height: 112px !important;
+        font-size: 1.05rem !important;
+        font-weight: 800 !important;
+        border-radius: 14px !important;
+        padding: 0.9rem 0.45rem !important;
+        border-bottom: 6px solid #001133 !important;
+        margin-bottom: 0.6rem !important;
+        white-space: normal !important;
+        line-height: 1.2 !important;
     }
 
     /* ---------- BOTÓN DISCRETO PARA ACCESO ADMIN ---------- */
@@ -419,11 +403,14 @@ st.markdown("""
         .header-inst { font-size: 1.05rem; }
         .header-sub { font-size: 0.8rem; }
         .badge-inst { font-size: 0.7rem; padding: 3px 10px; }
-        .mosaico-grid { gap: 8px; }
-        .rep-btn {
-            min-height: 92px;
-            font-size: 0.85rem;
-            padding: 0.65rem 0.3rem;
+        div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) {
+            gap: 8px !important;
+        }
+        div[class*="st-key-rep_"] .stButton > button,
+        button[class*="st-key-rep_"] {
+            min-height: 92px !important;
+            font-size: 0.85rem !important;
+            padding: 0.65rem 0.3rem !important;
         }
         .user-bar { padding: 12px; }
         .avatar { width: 42px; height: 42px; font-size: 1rem; }
@@ -478,7 +465,7 @@ def footer():
     """, unsafe_allow_html=True)
 
 # ==========================================
-# UTILIDADES DE LIMPIEZA, TIEMPO Y QR
+# UTILIDADES
 # ==========================================
 def now_arg():
     return datetime.now(TZ_ARG)
@@ -512,7 +499,6 @@ def generar_qr_bytes(url: str) -> bytes:
     return buf.getvalue()
 
 def calcular_servicios(dt_inicio, dt_fin):
-    """4 hs reloj (240 min) + 30 min tolerancia (270 min) por servicio."""
     diff_min = (dt_fin - dt_inicio).total_seconds() / 60.0
     if diff_min <= 0:
         return 1
@@ -538,7 +524,6 @@ def parsear_rango_horario(fecha_str, horario_str):
         return None, None
 
 def hora_en_franja(hora_actual_t, h_ini_str, h_fin_str):
-    """Verifica si una hora está dentro de [h_ini, h_fin], soportando cruce de medianoche."""
     try:
         t_ini = datetime.strptime(h_ini_str.strip(), "%H:%M").time()
         t_fin = datetime.strptime(h_fin_str.strip(), "%H:%M").time()
@@ -566,7 +551,6 @@ def mapear_reparticion_servicio(rep_sheet, rep_boton):
     return False
 
 def detectar_superposicion_mismo_efectivo(df_acc, dni, dt_nuevo_ini):
-    """Revisa TODAS las filas (abiertas y cerradas) del mismo DNI en cualquier repartición."""
     if df_acc.empty:
         return None
     filas_dni = df_acc[df_acc["DNI"] == dni]
@@ -581,7 +565,6 @@ def detectar_superposicion_mismo_efectivo(df_acc, dni, dt_nuevo_ini):
             dt_ini_reg = TZ_ARG.localize(datetime.strptime(f"{f_ing} {h_ing}", "%d/%m/%Y %H:%M"))
         except Exception:
             continue
-
         if f_egr and h_egr:
             try:
                 dt_fin_reg = TZ_ARG.localize(datetime.strptime(f"{f_egr} {h_egr}", "%d/%m/%Y %H:%M"))
@@ -596,7 +579,7 @@ def detectar_superposicion_mismo_efectivo(df_acc, dni, dt_nuevo_ini):
     return None
 
 # ==========================================
-# CONEXIÓN A GOOGLE SHEETS (CON CACHÉ PARA EVITAR 429)
+# CONEXIÓN A GOOGLE SHEETS
 # ==========================================
 @st.cache_resource
 def get_gs_client():
@@ -691,7 +674,6 @@ def actualizar_config(nuevo_estado=None, nuevo_cupo=None):
 
 @st.cache_data(ttl=60, show_spinner=False)
 def cargar_reglas_cupo():
-    """Lee reglas de cupo extra por repartición y horario desde Config (cols D:G)."""
     ss = get_spreadsheet()
     ws = ss.worksheet("Config")
     vals = ws.get_all_values()
@@ -781,7 +763,7 @@ def buscar_turno_referencia(servicios, reparticion, dt_ref):
     return mejor
 
 # ==========================================
-# ESTADO DE SESIÓN + LECTURA DE PARÁMETRO QR (?rep=...)
+# ESTADO DE SESIÓN + LECTURA DE ?rep= (SOLO QR EN FRÍO)
 # ==========================================
 if "efectivo" not in st.session_state:
     st.session_state.efectivo = None
@@ -794,15 +776,16 @@ if "es_admin" not in st.session_state:
 if "vista_admin_login" not in st.session_state:
     st.session_state.vista_admin_login = False
 
-# Lectura en caliente del parámetro ?rep= (permite escanear QR estando ya en la app)
-_rep_qp = st.query_params.get("rep", "")
-if _rep_qp:
-    _rep_norm = normalizar_texto(_rep_qp)
-    _match_rep = next((r for r in REPARTICIONES if normalizar_texto(r) == _rep_norm), None)
-    if _match_rep:
-        st.session_state.rep_qr_preseleccionada = _match_rep
-        if st.session_state.efectivo is not None:
-            st.session_state.reparticion_sel = _match_rep
+# Leer ?rep= SOLO cuando no hay efectivo logueado (QR en frío / recarga inicial)
+# No lo aplicamos si ya hay sesión activa para no pisar la selección manual
+# ni forzar recargas que perderían el session_state.
+if st.session_state.efectivo is None:
+    _rep_qp = st.query_params.get("rep", "")
+    if _rep_qp:
+        _rep_norm = normalizar_texto(_rep_qp)
+        _match_rep = next((r for r in REPARTICIONES if normalizar_texto(r) == _rep_norm), None)
+        if _match_rep:
+            st.session_state.rep_qr_preseleccionada = _match_rep
 
 # ==========================================
 # LECTURA DE ESTADO MANTENIMIENTO
@@ -895,9 +878,7 @@ if st.session_state.es_admin:
                     eliminar_regla_cupo(rg["fila"])
                     st.rerun()
 
-    # ==========================================
-    # GENERADOR DE QR DE ACCESO (GENERAL Y POR REPARTICIÓN)
-    # ==========================================
+    # Generador de QR
     separador()
     seccion("Generador de QR de Acceso", "📲")
     st.caption("Pegá la URL pública de tu aplicación en Streamlit Cloud para generar los códigos QR listos para imprimir.")
@@ -979,7 +960,7 @@ if st.session_state.es_admin:
     st.stop()
 
 # ==========================================
-# LOGIN DE ADMINISTRADOR (DISCRETO)
+# LOGIN DE ADMINISTRADOR
 # ==========================================
 if st.session_state.vista_admin_login:
     seccion("Acceso Administrador", "🔐")
@@ -1059,6 +1040,9 @@ if st.session_state.efectivo is None:
                     st.session_state.reparticion_sel = st.session_state.rep_qr_preseleccionada
                 else:
                     st.session_state.reparticion_sel = None
+                # Limpiar el query param una vez consumido
+                if "rep" in st.query_params:
+                    st.query_params.clear()
                 st.rerun()
             else:
                 msg_error("El DNI ingresado no figura en la nómina de Personal.")
@@ -1073,7 +1057,7 @@ if st.session_state.efectivo is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 2: MOSAICO 2x3 CON LINKS REALES
+# VISTA EFECTIVO - PANTALLA 2: MOSAICO CON st.button (MANTIENE SESIÓN)
 # ==========================================
 ef = st.session_state.efectivo
 st.markdown(
@@ -1091,25 +1075,30 @@ st.markdown(
 
 if st.session_state.reparticion_sel is None:
     seccion("Seleccioná la repartición", "📍")
-    # Mosaico con links reales (?rep=...) — sin st.columns, sin rerun, sin spinner
-    botones_html = ""
-    for rep_item in REPARTICIONES:
-        from urllib.parse import quote
-        href = f"?{urlencode({'rep': rep_item})}"
-        botones_html += f'<a class="rep-btn" href="{href}">🏢 {rep_item}</a>'
-    st.markdown(f'<div class="mosaico-grid">{botones_html}</div>', unsafe_allow_html=True)
+    # Mosaico con st.button — mantiene session_state (no recarga el navegador)
+    for i in range(0, len(REPARTICIONES), 3):
+        cols = st.columns(3)
+        for j in range(3):
+            idx = i + j
+            if idx < len(REPARTICIONES):
+                rep_item = REPARTICIONES[idx]
+                with cols[j]:
+                    if st.button(f"🏢 {rep_item}", use_container_width=True, key=f"rep_{idx}"):
+                        st.session_state.reparticion_sel = rep_item
+                        st.rerun()
 
     separador()
     if st.button("🚪 Salir / Cambiar DNI"):
         st.session_state.efectivo = None
         st.session_state.rep_qr_preseleccionada = None
-        st.query_params.clear()
+        if "rep" in st.query_params:
+            st.query_params.clear()
         st.rerun()
     footer()
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO INDEPENDIENTES
+# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO
 # ==========================================
 rep_actual = st.session_state.reparticion_sel
 seccion(f"Puesto: {rep_actual}", "📍")
@@ -1117,7 +1106,6 @@ seccion(f"Puesto: {rep_actual}", "📍")
 ahora_sys = now_arg()
 df_acc = cargar_acceso_df()
 
-# Buscar si este mismo efectivo tiene un turno abierto en esta repartición
 abiertos_propios = df_acc[
     (df_acc["DNI"] == ef["dni"]) &
     (df_acc["REPARTICION"] == rep_actual) &
@@ -1154,7 +1142,6 @@ with col_ing:
             else:
                 estado_cruce = "REEMPLAZO"
 
-            # Validar superposición silenciosa (solo visible en Sheets y Panel Admin)
             conflicto = detectar_superposicion_mismo_efectivo(df_acc, ef["dni"], dt_ing_sel)
             if conflicto:
                 estado_cruce += f" | ALERTA: SUPERPOSICIÓN MISMO EFECTIVO ({conflicto})"
@@ -1235,7 +1222,6 @@ with col_egr:
 separador()
 if st.button("↩️ Volver a Reparticiones"):
     st.session_state.reparticion_sel = None
-    st.query_params.clear()
     st.rerun()
 
 footer()
