@@ -2,7 +2,7 @@ import streamlit as st
 import gspread
 from google.oauth2.service_account import Credentials
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, time as dt_time
 import pytz
 import re
 import unicodedata
@@ -46,11 +46,11 @@ HEADERS_ACCESO = [
 ]
 
 # ==========================================
-# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V)
+# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D)
 # ==========================================
 st.markdown("""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
@@ -63,36 +63,36 @@ st.markdown("""
     .header-container {
         background: linear-gradient(135deg, #001f3f 0%, #003366 100%);
         color: white;
-        padding: 1rem;
-        border-radius: 10px;
+        padding: 1.1rem 1rem;
+        border-radius: 12px;
         text-align: center;
-        margin-bottom: 1.2rem;
-        box-shadow: 0 4px 10px rgba(0,31,63,0.18);
-        border-bottom: 3px solid #D4AF37;
+        margin-bottom: 1.1rem;
+        box-shadow: 0 6px 14px rgba(0,31,63,0.22);
+        border-bottom: 4px solid #D4AF37;
     }
     .header-inst {
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: 1.08rem;
+        font-weight: 800;
         letter-spacing: 0.8px;
         text-transform: uppercase;
     }
     .header-sub {
-        font-size: 0.82rem;
+        font-size: 0.83rem;
         font-weight: 500;
         color: #e2e8f0;
-        margin-top: 2px;
+        margin-top: 3px;
     }
     .badge-inst {
-        background: rgba(212, 175, 55, 0.18);
+        background: rgba(212, 175, 55, 0.2);
         border: 1px solid #D4AF37;
         display: inline-block;
-        padding: 2px 10px;
+        padding: 3px 12px;
         border-radius: 12px;
         font-size: 0.72rem;
-        font-weight: 600;
+        font-weight: 700;
         color: #FFD700;
         letter-spacing: 0.8px;
-        margin-top: 4px;
+        margin-top: 6px;
     }
 
     h1, h2, h3, h4 {
@@ -100,11 +100,34 @@ st.markdown("""
         font-weight: 700 !important;
     }
 
+    .welcome-card {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 14px 16px;
+        border-left: 5px solid #D4AF37;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+        margin-bottom: 1rem;
+        color: #1e293b;
+        line-height: 1.5;
+    }
+    .welcome-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #002060;
+        margin-bottom: 6px;
+    }
+    .steps-list {
+        margin: 6px 0 0 0;
+        padding-left: 18px;
+        font-size: 0.88rem;
+        color: #334155;
+    }
+
     .kpi-card {
         background: white;
         border-radius: 10px;
         padding: 12px 10px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        box-shadow: 0 3px 8px rgba(0,0,0,0.07);
         border-left: 4px solid #002060;
         text-align: center;
         display: flex;
@@ -121,8 +144,8 @@ st.markdown("""
         letter-spacing: 0.4px;
     }
     .kpi-value {
-        font-size: 1.2rem;
-        font-weight: 700;
+        font-size: 1.25rem;
+        font-weight: 800;
         color: #002060;
         margin-top: 4px;
     }
@@ -134,56 +157,87 @@ st.markdown("""
         border: 1px solid #cbd5e1 !important;
     }
 
+    /* BOTONES GRANDES CON EFECTO 3D */
     .stButton > button, div.stFormSubmitButton > button {
         width: 100%;
-        border-radius: 8px !important;
-        font-weight: 600 !important;
-        font-size: 0.92rem !important;
-        background-color: #002060 !important;
-        color: white !important;
-        border: none !important;
-        padding: 0.7rem 0.8rem !important;
-        box-shadow: 0 2px 4px rgba(0,32,96,0.18) !important;
-        margin-bottom: 0.3rem;
+        min-height: 54px !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        font-size: 1.02rem !important;
+        letter-spacing: 0.3px !important;
+        background: linear-gradient(180deg, #003380 0%, #002060 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #001540 !important;
+        border-bottom: 5px solid #001133 !important;
+        padding: 0.85rem 1rem !important;
+        box-shadow: 0 5px 10px rgba(0, 20, 60, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+        transition: all 0.12s ease !important;
+        margin-bottom: 0.5rem !important;
     }
     .stButton > button:hover, div.stFormSubmitButton > button:hover {
-        background-color: #003366 !important;
+        background: linear-gradient(180deg, #0040a0 0%, #002a7a 100%) !important;
+        transform: translateY(-1px) !important;
+        box-shadow: 0 7px 14px rgba(0, 20, 60, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    }
+    .stButton > button:active, div.stFormSubmitButton > button:active {
+        transform: translateY(3px) !important;
+        border-bottom: 2px solid #001133 !important;
+        box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
+    }
+
+    /* BOTÓN DISCRETO PARA ACCESO ADMIN */
+    .admin-btn-wrap .stButton > button {
+        min-height: 36px !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        background: #e2e8f0 !important;
+        color: #475569 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-bottom: 3px solid #94a3b8 !important;
+        padding: 0.35rem 0.6rem !important;
+        box-shadow: none !important;
+    }
+    .admin-btn-wrap .stButton > button:hover {
+        background: #cbd5e1 !important;
+        color: #1e293b !important;
     }
 
     .ok-box {
         background: #ffffff;
-        border-left: 4px solid #28a745;
-        padding: 12px 14px;
-        border-radius: 8px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        border-left: 5px solid #28a745;
+        padding: 14px 16px;
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.06);
         color: #1e7e34;
         font-weight: 700;
         text-align: center;
         margin: 12px 0;
+        font-size: 1rem;
     }
 
     .info-box {
         background: #fffbeb;
         border: 1px solid #fde68a;
-        border-left: 4px solid #d97706;
+        border-left: 5px solid #d97706;
         padding: 12px 14px;
-        border-radius: 8px;
-        margin: 12px 0;
-        font-size: 0.88rem;
+        border-radius: 10px;
+        margin: 10px 0;
+        font-size: 0.9rem;
         line-height: 1.45;
         color: #1e293b;
     }
 
     .turno-banner {
-        padding: 8px 12px;
-        border-radius: 6px;
+        padding: 10px 12px;
+        border-radius: 8px;
         color: #ffffff;
         font-weight: 700;
-        font-size: 0.88rem;
-        letter-spacing: 0.4px;
-        margin-bottom: 10px;
-        background: #003366;
+        font-size: 0.92rem;
+        letter-spacing: 0.3px;
+        margin-bottom: 12px;
+        background: linear-gradient(135deg, #003366 0%, #002060 100%);
         text-align: center;
+        box-shadow: 0 3px 8px rgba(0,32,96,0.2);
     }
 
     div[data-testid="stNotification"] {
@@ -196,7 +250,7 @@ st.markdown("""
     <div class="header-container">
         <div class="header-inst">👮‍♂️ POLICÍA DE LA PROVINCIA DE LA RIOJA</div>
         <div class="header-sub">UNIDAD REGIONAL QUINTA — ASISTENCIA ADICIONALES</div>
-        <div class="badge-inst">REGISTRO OPERATIVO</div>
+        <div class="badge-inst">REGISTRO DE INGRESO Y EGRESO</div>
     </div>
 """, unsafe_allow_html=True)
 
@@ -231,7 +285,6 @@ def calcular_servicios(dt_inicio, dt_fin):
     return 1 + int((extra - 1) // 240) + 1
 
 def parsear_rango_horario(fecha_str, horario_str):
-    """Convierte '07:30 a 11:30' o '22:00 a 06:00' a (dt_inicio, dt_fin)."""
     try:
         partes = re.findall(r"(\d{1,2}:\d{2})", str(horario_str))
         if len(partes) < 2:
@@ -246,6 +299,18 @@ def parsear_rango_horario(fecha_str, horario_str):
         return dt_ini, dt_fin
     except Exception:
         return None, None
+
+def hora_en_franja(hora_actual_t, h_ini_str, h_fin_str):
+    """Verifica si una hora está dentro de [h_ini, h_fin], soportando cruce de medianoche."""
+    try:
+        t_ini = datetime.strptime(h_ini_str.strip(), "%H:%M").time()
+        t_fin = datetime.strptime(h_fin_str.strip(), "%H:%M").time()
+        if t_ini <= t_fin:
+            return t_ini <= hora_actual_t <= t_fin
+        else:
+            return hora_actual_t >= t_ini or hora_actual_t <= t_fin
+    except Exception:
+        return False
 
 def mapear_reparticion_servicio(rep_sheet, rep_boton):
     rs = normalizar_texto(rep_sheet)
@@ -302,7 +367,6 @@ def cargar_servicios():
     rows = ws.get_all_values()
     if len(rows) < 2:
         return []
-    # Ignoramos Col F (índice 5). Usamos A-E (0..4) y G (6)
     data = []
     for r in rows[1:]:
         while len(r) < 7:
@@ -351,6 +415,57 @@ def actualizar_config(nuevo_estado=None, nuevo_cupo=None):
     est = nuevo_estado if nuevo_estado is not None else estado_actual
     cup = nuevo_cupo if nuevo_cupo is not None else cupo_actual
     ws.update(range_name="A1:B2", values=[["Estado", "Cupo_Default"], [est, str(cup)]])
+
+def cargar_reglas_cupo():
+    """Lee reglas de cupo extra por repartición y horario desde Config (cols D:G)."""
+    ss = get_spreadsheet()
+    ws = ss.worksheet("Config")
+    vals = ws.get_all_values()
+    reglas = []
+    for idx, r in enumerate(vals[1:], start=2):
+        if len(r) >= 7 and str(r[3]).strip():
+            try:
+                cupo_r = int(str(r[6]).strip())
+            except ValueError:
+                cupo_r = 2
+            reglas.append({
+                "fila": idx,
+                "Reparticion": str(r[3]).strip(),
+                "Hora_Inicio": str(r[4]).strip(),
+                "Hora_Fin": str(r[5]).strip(),
+                "Cupo": cupo_r
+            })
+    return reglas
+
+def agregar_regla_cupo(reparticion, h_ini, h_fin, cupo):
+    ss = get_spreadsheet()
+    ws = ss.worksheet("Config")
+    vals = ws.get_all_values()
+    if not vals:
+        ws.update(range_name="A1:G1", values=[["Estado", "Cupo_Default", "", "Reparticion", "Hora_Inicio", "Hora_Fin", "Cupo"]])
+        vals = [["Estado", "Cupo_Default", "", "Reparticion", "Hora_Inicio", "Hora_Fin", "Cupo"]]
+    elif len(vals[0]) < 7:
+        ws.update(range_name="D1:G1", values=[["Reparticion", "Hora_Inicio", "Hora_Fin", "Cupo"]])
+    # Buscar primera fila vacía en columna D
+    fila_dest = 2
+    for i in range(1, len(vals)):
+        if len(vals[i]) >= 4 and str(vals[i][3]).strip():
+            fila_dest = i + 2
+    ws.update(range_name=f"D{fila_dest}:G{fila_dest}", values=[[reparticion, h_ini, h_fin, str(cupo)]])
+
+def eliminar_regla_cupo(fila_sheet):
+    ss = get_spreadsheet()
+    ws = ss.worksheet("Config")
+    ws.update(range_name=f"D{fila_sheet}:G{fila_sheet}", values=[["", "", "", ""]])
+
+def obtener_cupo_aplicable(reparticion, dt_ref, cupo_default):
+    reglas = cargar_reglas_cupo()
+    t_ref = dt_ref.time()
+    for r in reglas:
+        if normalizar_texto(r["Reparticion"]) == normalizar_texto(reparticion):
+            if hora_en_franja(t_ref, r["Hora_Inicio"], r["Hora_Fin"]):
+                return r["Cupo"]
+    return cupo_default
 
 def cargar_acceso_df():
     ss = get_spreadsheet()
@@ -457,10 +572,41 @@ if st.session_state.es_admin:
                 actualizar_config(nuevo_estado="ACTIVO")
                 st.rerun()
     with c2:
-        nuevo_cupo = st.selectbox("Cupo simultáneo por servicio", [1, 2], index=0 if cupo_default == 1 else 1)
+        nuevo_cupo = st.selectbox("Cupo general por defecto", [1, 2], index=0 if cupo_default == 1 else 1)
         if nuevo_cupo != cupo_default:
             actualizar_config(nuevo_cupo=nuevo_cupo)
-            st.success(f"Cupo actualizado a {nuevo_cupo}")
+            st.success(f"Cupo general actualizado a {nuevo_cupo}")
+
+    st.markdown("#### 👥 Agregar efectivos por dependencia y horario")
+    r_col1, r_col2 = st.columns(2)
+    with r_col1:
+        dep_regla = st.selectbox("Dependencia / Repartición", REPARTICIONES)
+        cupo_regla = st.selectbox("Efectivos permitidos", [2, 3, 4], index=0)
+    with r_col2:
+        h_ini_regla = st.time_input("Hora inicio", value=dt_time(7, 30), step=1800)
+        h_fin_regla = st.time_input("Hora fin", value=dt_time(13, 30), step=1800)
+
+    if st.button("➕ Guardar regla de cupo"):
+        agregar_regla_cupo(
+            dep_regla,
+            h_ini_regla.strftime("%H:%M"),
+            h_fin_regla.strftime("%H:%M"),
+            cupo_regla
+        )
+        st.success(f"Regla guardada: {dep_regla} ({h_ini_regla.strftime('%H:%M')} a {h_fin_regla.strftime('%H:%M')}) → {cupo_regla} efectivos.")
+        st.rerun()
+
+    reglas_activas = cargar_reglas_cupo()
+    if reglas_activas:
+        st.write("**Reglas activas:**")
+        for rg in reglas_activas:
+            rc1, rc2 = st.columns([4, 1])
+            with rc1:
+                st.write(f"• **{rg['Reparticion']}** — {rg['Hora_Inicio']} a {rg['Hora_Fin']} → **{rg['Cupo']} efectivos**")
+            with rc2:
+                if st.button("🗑️", key=f"del_{rg['fila']}"):
+                    eliminar_regla_cupo(rg["fila"])
+                    st.rerun()
 
     st.divider()
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
@@ -530,17 +676,31 @@ if st.session_state.vista_admin_login:
 if estado_app != "ACTIVO":
     st.subheader("🚧 Sistema en Mantenimiento")
     st.warning("La aplicación se encuentra temporalmente en mantenimiento. Intente nuevamente en unos minutos.")
+    st.markdown('<div class="admin-btn-wrap">', unsafe_allow_html=True)
     if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
     st.stop()
 
 # ==========================================
 # VISTA EFECTIVO - PANTALLA 1: LOGIN DNI
 # ==========================================
 if st.session_state.efectivo is None:
+    st.markdown("""
+        <div class="welcome-card">
+            <div class="welcome-title">📋 Control de Asistencia — Servicios Adicionales</div>
+            Desde aquí el personal registra su <b>hora de ingreso y egreso</b> en puestos de adicional
+            (ANSES, Banco Rioja, Banco Nación, Paneles y Tambo).
+            <ol class="steps-list">
+                <li>Ingresá tu <b>DNI</b> (sin puntos ni espacios).</li>
+                <li>Elegí el <b>puesto o repartición</b>.</li>
+                <li>Confirmá tu <b>hora de ingreso o egreso</b>.</li>
+            </ol>
+        </div>
+    """, unsafe_allow_html=True)
+
     st.subheader("🪪 Identificación del Efectivo")
-    st.write("Ingresá tu **DNI** (sin puntos ni espacios) para registrar tu asistencia.")
     dni_input = st.text_input("DNI", placeholder="Ej: 30588807")
     if st.button("➡️ Ingresar"):
         dni_l = limpiar_dni(dni_input)
@@ -563,9 +723,11 @@ if st.session_state.efectivo is None:
                 st.error("El DNI ingresado no figura en la nómina de Personal.")
 
     st.divider()
+    st.markdown('<div class="admin-btn-wrap">', unsafe_allow_html=True)
     if st.button("🔐 Acceso Administrador"):
         st.session_state.vista_admin_login = True
         st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
     st.stop()
 
 # ==========================================
@@ -637,7 +799,6 @@ else:
         ref = buscar_turno_referencia(servicios, rep_actual, ahora)
         designado = ref["Efectivo_Designado"] if ref else ""
 
-        # Cruzamiento silencioso contra columna G
         if not designado:
             estado_cruce = "SIN DESIGNACIÓN"
         elif normalizar_texto(ef["nombre"]) == normalizar_texto(designado):
@@ -645,14 +806,16 @@ else:
         else:
             estado_cruce = "REEMPLAZO"
 
-        # Verificar otros turnos abiertos en esta misma repartición
+        # Cupo aplicable según repartición y horario
+        cupo_aplicable = obtener_cupo_aplicable(rep_actual, ahora, cupo_default)
+
         abiertos_otros = df_acc[
             (df_acc["DNI"] != ef["dni"]) &
             (df_acc["REPARTICION"] == rep_actual) &
             (df_acc["HORA_EGRESO"] == "")
         ]
 
-        if not abiertos_otros.empty and cupo_default == 1:
+        if len(abiertos_otros) >= cupo_aplicable:
             reg_otro = abiertos_otros.iloc[-1]
             try:
                 dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
