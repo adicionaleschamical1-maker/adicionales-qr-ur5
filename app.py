@@ -359,7 +359,7 @@ def mapear_reparticion_servicio(rep_sheet, rep_boton):
     return False
 
 # ==========================================
-# CONEXIÓN A GOOGLE SHEETS
+# CONEXIÓN A GOOGLE SHEETS (CON CACHÉ PARA EVITAR 429)
 # ==========================================
 @st.cache_resource
 def get_gs_client():
@@ -371,15 +371,19 @@ def get_gs_client():
     creds = Credentials.from_service_account_info(creds_info, scopes=scopes)
     return gspread.authorize(creds)
 
+@st.cache_resource
 def get_spreadsheet():
     return get_gs_client().open_by_key(SHEET_ID)
+
+def get_ws_acceso():
+    return get_spreadsheet().worksheet("Acceso")
 
 def asegurar_headers_acceso(ws_acceso):
     valores = ws_acceso.get_all_values()
     if not valores or valores[0][:12] != HEADERS_ACCESO:
         ws_acceso.update(range_name="A1:L1", values=[HEADERS_ACCESO])
 
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=120, show_spinner=False)
 def cargar_personal():
     ss = get_spreadsheet()
     ws = ss.worksheet("Personal")
@@ -390,7 +394,7 @@ def cargar_personal():
     df["DNI_LIMPIO"] = df.iloc[:, 0].apply(limpiar_dni)
     return df
 
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=120, show_spinner=False)
 def cargar_servicios():
     ss = get_spreadsheet()
     ws = ss.worksheet("Servicios")
@@ -411,7 +415,7 @@ def cargar_servicios():
         })
     return data
 
-@st.cache_data(ttl=30)
+@st.cache_data(ttl=60, show_spinner=False)
 def cargar_encargados():
     ss = get_spreadsheet()
     ws = ss.worksheet("Encargados")
@@ -423,6 +427,7 @@ def cargar_encargados():
     df["DNI_LIMPIO"] = df["DNI"].apply(limpiar_dni)
     return df
 
+@st.cache_data(ttl=60, show_spinner=False)
 def leer_config():
     ss = get_spreadsheet()
     ws = ss.worksheet("Config")
@@ -445,7 +450,9 @@ def actualizar_config(nuevo_estado=None, nuevo_cupo=None):
     est = nuevo_estado if nuevo_estado is not None else estado_actual
     cup = nuevo_cupo if nuevo_cupo is not None else cupo_actual
     ws.update(range_name="A1:B2", values=[["Estado", "Cupo_Default"], [est, str(cup)]])
+    leer_config.clear()
 
+@st.cache_data(ttl=60, show_spinner=False)
 def cargar_reglas_cupo():
     """Lee reglas de cupo extra por repartición y horario desde Config (cols D:G)."""
     ss = get_spreadsheet()
@@ -481,11 +488,13 @@ def agregar_regla_cupo(reparticion, h_ini, h_fin, cupo):
         if len(vals[i]) >= 4 and str(vals[i][3]).strip():
             fila_dest = i + 2
     ws.update(range_name=f"D{fila_dest}:G{fila_dest}", values=[[reparticion, h_ini, h_fin, str(cupo)]])
+    cargar_reglas_cupo.clear()
 
 def eliminar_regla_cupo(fila_sheet):
     ss = get_spreadsheet()
     ws = ss.worksheet("Config")
     ws.update(range_name=f"D{fila_sheet}:G{fila_sheet}", values=[["", "", "", ""]])
+    cargar_reglas_cupo.clear()
 
 def obtener_cupo_aplicable(reparticion, dt_ref, cupo_default):
     reglas = cargar_reglas_cupo()
@@ -496,17 +505,17 @@ def obtener_cupo_aplicable(reparticion, dt_ref, cupo_default):
                 return r["Cupo"]
     return cupo_default
 
+@st.cache_data(ttl=15, show_spinner=False)
 def cargar_acceso_df():
-    ss = get_spreadsheet()
-    ws = ss.worksheet("Acceso")
+    ws = get_ws_acceso()
     asegurar_headers_acceso(ws)
     vals = ws.get_all_values()
     if len(vals) < 2:
-        return pd.DataFrame(columns=HEADERS_ACCESO), ws
+        return pd.DataFrame(columns=HEADERS_ACCESO)
     rows = [r[:12] + [""] * (12 - len(r)) for r in vals[1:]]
     df = pd.DataFrame(rows, columns=HEADERS_ACCESO)
     df["_FILA_SHEET"] = range(2, len(rows) + 2)
-    return df, ws
+    return df
 
 # ==========================================
 # CRUZAMIENTO SILENCIOSO
@@ -560,7 +569,7 @@ except Exception as e:
 # ==========================================
 if st.session_state.es_admin:
     st.subheader("⚙️ Panel Administrador UR5")
-    df_acc, ws_acc = cargar_acceso_df()
+    df_acc = cargar_acceso_df()
     servicios = cargar_servicios()
 
     total_reg = len(df_acc)
@@ -639,6 +648,7 @@ if st.session_state.es_admin:
 
     st.divider()
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
+        ws_acc = get_ws_acceso()
         cerrados = 0
         for _, row in df_acc.iterrows():
             if not str(row["HORA_EGRESO"]).strip():
@@ -655,6 +665,7 @@ if st.session_state.es_admin:
                         ws_acc.update_cell(fila, 5, str(serv_calc))
                         ws_acc.update_cell(fila, 9, dt_fin.strftime("%H:%M"))
                         cerrados += 1
+        cargar_acceso_df.clear()
         st.success(f"Turnos cerrados automáticamente: {cerrados}")
         st.rerun()
 
@@ -798,7 +809,7 @@ rep_actual = st.session_state.reparticion_sel
 st.subheader(f"📍 Puesto: {rep_actual}")
 
 ahora_sys = now_arg()
-df_acc, ws_acc = cargar_acceso_df()
+df_acc = cargar_acceso_df()
 
 # Buscar si este mismo efectivo tiene un turno abierto en esta repartición
 abiertos_propios = df_acc[
@@ -824,6 +835,7 @@ with col_ing:
         if tiene_abierto:
             st.warning("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
         else:
+            ws_acc = get_ws_acceso()
             dt_ing_sel = TZ_ARG.localize(datetime.combine(fecha_ing, hora_ing))
             servicios = cargar_servicios()
             ref = buscar_turno_referencia(servicios, rep_actual, dt_ing_sel)
@@ -877,6 +889,7 @@ with col_ing:
                 id_reg
             ]
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
+            cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
             st.session_state.reparticion_sel = None
 
@@ -890,6 +903,7 @@ with col_egr:
         if not tiene_abierto:
             st.warning("No tenés un ingreso abierto en este puesto para marcar egreso.")
         else:
+            ws_acc = get_ws_acceso()
             reg_propio = abiertos_propios.iloc[-1]
             dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
             try:
@@ -902,6 +916,7 @@ with col_egr:
             fila = int(reg_propio["_FILA_SHEET"])
             ws_acc.update_cell(fila, 5, str(serv_total))
             ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%H:%M"))
+            cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
             st.session_state.reparticion_sel = None
 
