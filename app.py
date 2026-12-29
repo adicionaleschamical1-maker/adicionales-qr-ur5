@@ -7,6 +7,9 @@ import pytz
 import re
 import unicodedata
 import uuid
+import qrcode
+from io import BytesIO
+from urllib.parse import urlencode
 
 # ==========================================
 # CONFIGURACIÓN GENERAL
@@ -286,7 +289,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# UTILIDADES DE LIMPIEZA Y TIEMPO
+# UTILIDADES DE LIMPIEZA, TIEMPO Y QR
 # ==========================================
 def now_arg():
     return datetime.now(TZ_ARG)
@@ -304,6 +307,20 @@ def normalizar_texto(texto):
     )
     s = re.sub(r"\s+", " ", s)
     return s
+
+def generar_qr_bytes(url: str) -> bytes:
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=10,
+        border=3,
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#002060", back_color="white")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 def calcular_servicios(dt_inicio, dt_fin):
     """4 hs reloj (240 min) + 30 min tolerancia (270 min) por servicio."""
@@ -545,12 +562,20 @@ def buscar_turno_referencia(servicios, reparticion, dt_ref):
     return mejor
 
 # ==========================================
-# ESTADO DE SESIÓN
+# ESTADO DE SESIÓN + LECTURA DE PARÁMETRO QR (?rep=...)
 # ==========================================
 if "efectivo" not in st.session_state:
     st.session_state.efectivo = None
 if "reparticion_sel" not in st.session_state:
     st.session_state.reparticion_sel = None
+if "rep_qr_preseleccionada" not in st.session_state:
+    rep_qp = st.query_params.get("rep", "")
+    if rep_qp:
+        rep_norm = normalizar_texto(rep_qp)
+        match_rep = next((r for r in REPARTICIONES if normalizar_texto(r) == rep_norm), None)
+        st.session_state.rep_qr_preseleccionada = match_rep
+    else:
+        st.session_state.rep_qr_preseleccionada = None
 if "es_admin" not in st.session_state:
     st.session_state.es_admin = False
 if "vista_admin_login" not in st.session_state:
@@ -647,6 +672,48 @@ if st.session_state.es_admin:
                     eliminar_regla_cupo(rg["fila"])
                     st.rerun()
 
+    # ==========================================
+    # GENERADOR DE QR DE ACCESO (GENERAL Y POR REPARTICIÓN)
+    # ==========================================
+    st.divider()
+    st.subheader("📲 Generador de QR de Acceso")
+    st.caption("Pegá la URL pública de tu aplicación en Streamlit Cloud para generar los códigos QR listos para imprimir.")
+    url_base = st.text_input(
+        "URL base de la PWA",
+        value="https://adicionales-qr-ur5.streamlit.app",
+        placeholder="https://tu-app.streamlit.app"
+    ).strip().rstrip("/")
+
+    qr_col1, qr_col2 = st.columns(2)
+    with qr_col1:
+        tipo_qr = st.selectbox("Tipo de QR", ["QR General (elegir puesto)", "QR por Repartición (directo al puesto)"])
+    with qr_col2:
+        if tipo_qr == "QR por Repartición (directo al puesto)":
+            rep_qr = st.selectbox("Seleccionar Repartición", REPARTICIONES)
+            url_final = f"{url_base}/?{urlencode({'rep': rep_qr})}"
+            nombre_archivo = f"QR_{rep_qr.replace(' ', '_')}.png"
+            etiqueta_qr = f"QR Puesto: {rep_qr}"
+        else:
+            rep_qr = None
+            url_final = f"{url_base}/"
+            nombre_archivo = "QR_General_Adicionales_UR5.png"
+            etiqueta_qr = "QR General — Servicios Adicionales UR5"
+
+    if url_base:
+        qr_bytes = generar_qr_bytes(url_final)
+        q1, q2 = st.columns([1, 2])
+        with q1:
+            st.image(qr_bytes, caption=etiqueta_qr, width=220)
+        with q2:
+            st.markdown(f'<div class="info-box"><b>Destino del QR:</b><br><code>{url_final}</code></div>', unsafe_allow_html=True)
+            st.download_button(
+                label="⬇️ Descargar QR en PNG",
+                data=qr_bytes,
+                file_name=nombre_archivo,
+                mime="image/png",
+                use_container_width=True
+            )
+
     st.divider()
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
         ws_acc = get_ws_acceso()
@@ -729,6 +796,9 @@ if estado_app != "ACTIVO":
 # VISTA EFECTIVO - PANTALLA 1: LOGIN DNI
 # ==========================================
 if st.session_state.efectivo is None:
+    if st.session_state.rep_qr_preseleccionada:
+        st.info(f"📲 Escaneaste el QR del puesto: **{st.session_state.rep_qr_preseleccionada}**. Ingresá tu DNI para continuar.")
+
     st.markdown("""
         <div class="welcome-card">
             <div class="welcome-title">📋 Control de Asistencia — Servicios Adicionales</div>
@@ -759,7 +829,11 @@ if st.session_state.efectivo is None:
                     "jerarquia": str(row.iloc[2]).strip(),
                     "dependencia": str(row.iloc[3]).strip()
                 }
-                st.session_state.reparticion_sel = None
+                # Si entró por QR específico de repartición, va directo a ese puesto
+                if st.session_state.rep_qr_preseleccionada:
+                    st.session_state.reparticion_sel = st.session_state.rep_qr_preseleccionada
+                else:
+                    st.session_state.reparticion_sel = None
                 st.rerun()
             else:
                 st.error("El DNI ingresado no figura en la nómina de Personal.")
@@ -801,6 +875,7 @@ if st.session_state.reparticion_sel is None:
     st.divider()
     if st.button("🚪 Salir / Cambiar DNI"):
         st.session_state.efectivo = None
+        st.session_state.rep_qr_preseleccionada = None
         st.rerun()
     st.stop()
 
