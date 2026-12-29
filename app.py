@@ -792,7 +792,7 @@ if st.session_state.reparticion_sel is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO
+# VISTA EFECTIVO - PANTALLA 3: INGRESO / EGRESO (AMBOS BOTONES VISIBLES)
 # ==========================================
 rep_actual = st.session_state.reparticion_sel
 st.subheader(f"📍 Puesto: {rep_actual}")
@@ -818,81 +818,95 @@ abiertos_propios = df_acc[
     (df_acc["HORA_EGRESO"] == "")
 ]
 
-if not abiertos_propios.empty:
+tiene_abierto = not abiertos_propios.empty
+if tiene_abierto:
     reg_propio = abiertos_propios.iloc[-1]
     st.info(f"Tenés un ingreso abierto desde las **{reg_propio['HORA_INGRESO']}** ({reg_propio['FECHA']}).")
-    if st.button("🔴 MARCAR EGRESO", type="primary"):
-        try:
-            dt_ing = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
-        except Exception:
-            dt_ing = ahora
-        dt_egr = ahora
-        if dt_egr < dt_ing:
-            dt_egr += timedelta(days=1)
-        serv_total = calcular_servicios(dt_ing, dt_egr)
-        fila = int(reg_propio["_FILA_SHEET"])
-        ws_acc.update_cell(fila, 5, str(serv_total))
-        ws_acc.update_cell(fila, 9, dt_egr.strftime("%H:%M"))
-        st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
-        st.session_state.reparticion_sel = None
-else:
-    if st.button("🟢 MARCAR INGRESO", type="primary"):
-        servicios = cargar_servicios()
-        ref = buscar_turno_referencia(servicios, rep_actual, ahora)
-        designado = ref["Efectivo_Designado"] if ref else ""
 
-        if not designado:
-            estado_cruce = "SIN DESIGNACIÓN"
-        elif normalizar_texto(ef["nombre"]) == normalizar_texto(designado):
-            estado_cruce = "OK"
+col_ing, col_egr = st.columns(2)
+
+with col_ing:
+    if st.button("🟢 MARCAR INGRESO", use_container_width=True, key="btn_ingreso"):
+        if tiene_abierto:
+            st.warning("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
         else:
-            estado_cruce = "REEMPLAZO"
+            servicios = cargar_servicios()
+            ref = buscar_turno_referencia(servicios, rep_actual, ahora)
+            designado = ref["Efectivo_Designado"] if ref else ""
 
-        # Cupo aplicable según repartición y horario
-        cupo_aplicable = obtener_cupo_aplicable(rep_actual, ahora, cupo_default)
-
-        abiertos_otros = df_acc[
-            (df_acc["DNI"] != ef["dni"]) &
-            (df_acc["REPARTICION"] == rep_actual) &
-            (df_acc["HORA_EGRESO"] == "")
-        ]
-
-        if len(abiertos_otros) >= cupo_aplicable:
-            reg_otro = abiertos_otros.iloc[-1]
-            try:
-                dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
-                minutos_desde_otro = (ahora - dt_ing_otro).total_seconds() / 60.0
-            except Exception:
-                dt_ing_otro = ahora
-                minutos_desde_otro = 999
-
-            if minutos_desde_otro >= 180:
-                serv_otro = calcular_servicios(dt_ing_otro, ahora)
-                fila_otro = int(reg_otro["_FILA_SHEET"])
-                ws_acc.update_cell(fila_otro, 5, str(serv_otro))
-                ws_acc.update_cell(fila_otro, 9, ahora.strftime("%H:%M"))
+            if not designado:
+                estado_cruce = "SIN DESIGNACIÓN"
+            elif normalizar_texto(ef["nombre"]) == normalizar_texto(designado):
+                estado_cruce = "OK"
             else:
-                estado_cruce += " | ALERTA: SUPERPOSICIÓN"
+                estado_cruce = "REEMPLAZO"
 
-        id_reg = uuid.uuid4().hex[:8].upper()
-        nueva_fila = [
-            ef["nombre"],
-            ef["dni"],
-            ef["jerarquia"],
-            ef["dependencia"],
-            "1",
-            rep_actual,
-            ahora.strftime("%d/%m/%Y"),
-            ahora.strftime("%H:%M"),
-            "",
-            designado,
-            estado_cruce,
-            id_reg
-        ]
-        ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
-        st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
-        st.session_state.reparticion_sel = None
+            # Cupo aplicable según repartición y horario
+            cupo_aplicable = obtener_cupo_aplicable(rep_actual, ahora, cupo_default)
 
+            abiertos_otros = df_acc[
+                (df_acc["DNI"] != ef["dni"]) &
+                (df_acc["REPARTICION"] == rep_actual) &
+                (df_acc["HORA_EGRESO"] == "")
+            ]
+
+            if len(abiertos_otros) >= cupo_aplicable:
+                reg_otro = abiertos_otros.iloc[-1]
+                try:
+                    dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                    minutos_desde_otro = (ahora - dt_ing_otro).total_seconds() / 60.0
+                except Exception:
+                    dt_ing_otro = ahora
+                    minutos_desde_otro = 999
+
+                if minutos_desde_otro >= 180:
+                    serv_otro = calcular_servicios(dt_ing_otro, ahora)
+                    fila_otro = int(reg_otro["_FILA_SHEET"])
+                    ws_acc.update_cell(fila_otro, 5, str(serv_otro))
+                    ws_acc.update_cell(fila_otro, 9, ahora.strftime("%H:%M"))
+                else:
+                    estado_cruce += " | ALERTA: SUPERPOSICIÓN"
+
+            id_reg = uuid.uuid4().hex[:8].upper()
+            nueva_fila = [
+                ef["nombre"],
+                ef["dni"],
+                ef["jerarquia"],
+                ef["dependencia"],
+                "1",
+                rep_actual,
+                ahora.strftime("%d/%m/%Y"),
+                ahora.strftime("%H:%M"),
+                "",
+                designado,
+                estado_cruce,
+                id_reg
+            ]
+            ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
+            st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
+            st.session_state.reparticion_sel = None
+
+with col_egr:
+    if st.button("🔴 MARCAR EGRESO", use_container_width=True, key="btn_egreso"):
+        if not tiene_abierto:
+            st.warning("No tenés un ingreso abierto en este puesto para marcar egreso.")
+        else:
+            reg_propio = abiertos_propios.iloc[-1]
+            try:
+                dt_ing = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+            except Exception:
+                dt_ing = ahora
+            dt_egr = ahora
+            if dt_egr < dt_ing:
+                dt_egr += timedelta(days=1)
+            serv_total = calcular_servicios(dt_ing, dt_egr)
+            fila = int(reg_propio["_FILA_SHEET"])
+            ws_acc.update_cell(fila, 5, str(serv_total))
+            ws_acc.update_cell(fila, 9, dt_egr.strftime("%H:%M"))
+            st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
+            st.session_state.reparticion_sel = None
+
+st.divider()
 if st.button("↩️ Volver a Reparticiones"):
     st.session_state.reparticion_sel = None
     st.rerun()
