@@ -37,8 +37,9 @@ HEADERS_ACCESO = [
     "DEPENDENCIA",
     "SERV.",
     "REPARTICION",
-    "FECHA",
+    "FECHA_INGRESO",
     "HORA_INGRESO",
+    "FECHA_EGRESO",
     "HORA_EGRESO",
     "EFECTIVO_DESIGNADO",
     "ESTADO_CRUCE",
@@ -380,8 +381,8 @@ def get_ws_acceso():
 
 def asegurar_headers_acceso(ws_acceso):
     valores = ws_acceso.get_all_values()
-    if not valores or valores[0][:12] != HEADERS_ACCESO:
-        ws_acceso.update(range_name="A1:L1", values=[HEADERS_ACCESO])
+    if not valores or valores[0][:13] != HEADERS_ACCESO:
+        ws_acceso.update(range_name="A1:M1", values=[HEADERS_ACCESO])
 
 @st.cache_data(ttl=120, show_spinner=False)
 def cargar_personal():
@@ -512,7 +513,7 @@ def cargar_acceso_df():
     vals = ws.get_all_values()
     if len(vals) < 2:
         return pd.DataFrame(columns=HEADERS_ACCESO)
-    rows = [r[:12] + [""] * (12 - len(r)) for r in vals[1:]]
+    rows = [r[:13] + [""] * (13 - len(r)) for r in vals[1:]]
     df = pd.DataFrame(rows, columns=HEADERS_ACCESO)
     df["_FILA_SHEET"] = range(2, len(rows) + 2)
     return df
@@ -653,7 +654,7 @@ if st.session_state.es_admin:
         for _, row in df_acc.iterrows():
             if not str(row["HORA_EGRESO"]).strip():
                 try:
-                    dt_ing = TZ_ARG.localize(datetime.strptime(f"{row['FECHA']} {row['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                    dt_ing = TZ_ARG.localize(datetime.strptime(f"{row['FECHA_INGRESO']} {row['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
                 except Exception:
                     continue
                 ref = buscar_turno_referencia(servicios, row["REPARTICION"], dt_ing)
@@ -663,7 +664,8 @@ if st.session_state.es_admin:
                         serv_calc = calcular_servicios(dt_ing, dt_fin)
                         fila = int(row["_FILA_SHEET"])
                         ws_acc.update_cell(fila, 5, str(serv_calc))
-                        ws_acc.update_cell(fila, 9, dt_fin.strftime("%H:%M"))
+                        ws_acc.update_cell(fila, 9, dt_fin.strftime("%d/%m/%Y"))
+                        ws_acc.update_cell(fila, 10, dt_fin.strftime("%H:%M"))
                         cerrados += 1
         cargar_acceso_df.clear()
         st.success(f"Turnos cerrados automáticamente: {cerrados}")
@@ -821,7 +823,7 @@ abiertos_propios = df_acc[
 tiene_abierto = not abiertos_propios.empty
 if tiene_abierto:
     reg_propio = abiertos_propios.iloc[-1]
-    st.info(f"Tenés un ingreso abierto desde las **{reg_propio['HORA_INGRESO']}** ({reg_propio['FECHA']}).")
+    st.info(f"Tenés un ingreso abierto desde las **{reg_propio['HORA_INGRESO']}** ({reg_propio['FECHA_INGRESO']}).")
 
 col_ing, col_egr = st.columns(2)
 
@@ -859,7 +861,7 @@ with col_ing:
             if len(abiertos_otros) >= cupo_aplicable:
                 reg_otro = abiertos_otros.iloc[-1]
                 try:
-                    dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                    dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA_INGRESO']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
                     minutos_desde_otro = (dt_ing_sel - dt_ing_otro).total_seconds() / 60.0
                 except Exception:
                     dt_ing_otro = dt_ing_sel
@@ -869,7 +871,8 @@ with col_ing:
                     serv_otro = calcular_servicios(dt_ing_otro, dt_ing_sel)
                     fila_otro = int(reg_otro["_FILA_SHEET"])
                     ws_acc.update_cell(fila_otro, 5, str(serv_otro))
-                    ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%H:%M"))
+                    ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%d/%m/%Y"))
+                    ws_acc.update_cell(fila_otro, 10, dt_ing_sel.strftime("%H:%M"))
                 else:
                     estado_cruce += " | ALERTA: SUPERPOSICIÓN"
 
@@ -883,6 +886,7 @@ with col_ing:
                 rep_actual,
                 dt_ing_sel.strftime("%d/%m/%Y"),
                 dt_ing_sel.strftime("%H:%M"),
+                "",
                 "",
                 designado,
                 estado_cruce,
@@ -907,7 +911,7 @@ with col_egr:
             reg_propio = abiertos_propios.iloc[-1]
             dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
             try:
-                dt_ing_reg = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
+                dt_ing_reg = TZ_ARG.localize(datetime.strptime(f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
             except Exception:
                 dt_ing_reg = dt_egr_sel
             if dt_egr_sel < dt_ing_reg:
@@ -915,7 +919,8 @@ with col_egr:
             serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
             fila = int(reg_propio["_FILA_SHEET"])
             ws_acc.update_cell(fila, 5, str(serv_total))
-            ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%H:%M"))
+            ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%d/%m/%Y"))
+            ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
             cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Egreso registrado correctamente</div>', unsafe_allow_html=True)
             st.session_state.reparticion_sel = None
