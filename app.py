@@ -50,7 +50,7 @@ HEADERS_ACCESO = [
 ]
 
 # ==========================================
-# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO 2x3)
+# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO 2x3 FIJO)
 # ==========================================
 st.markdown("""
     <style>
@@ -205,18 +205,45 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
     }
 
-    /* BOTONES MOSAICO PARA REPARTICIONES (2 FILAS x 3 BOTONES) */
+    /* FORZAR MOSAICO 2 FILAS x 3 COLUMNAS INCLUSO EN TELÉFONO */
+    .mosaico-grid div[data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+    .mosaico-grid div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
+    .mosaico-grid div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: unset !important;
+    }
     .mosaico-grid .stButton > button {
         width: 100% !important;
         min-height: 112px !important;
-        font-size: 1.15rem !important;
+        font-size: 1.05rem !important;
         font-weight: 800 !important;
         border-radius: 14px !important;
-        padding: 1.15rem 0.7rem !important;
+        padding: 0.9rem 0.45rem !important;
         border-bottom: 6px solid #001133 !important;
-        margin-bottom: 0.75rem !important;
+        margin-bottom: 0.6rem !important;
         white-space: normal !important;
-        line-height: 1.25 !important;
+        line-height: 1.2 !important;
+    }
+
+    @media (max-width: 640px) {
+        .mosaico-grid div[data-testid="stHorizontalBlock"] {
+            gap: 8px !important;
+        }
+        .mosaico-grid .stButton > button {
+            min-height: 92px !important;
+            font-size: 0.85rem !important;
+            padding: 0.65rem 0.3rem !important;
+        }
+        .turno-banner {
+            font-size: 1.15rem !important;
+            padding: 14px 10px !important;
+        }
     }
 
     /* BOTÓN DISCRETO PARA ACCESO ADMIN */
@@ -769,7 +796,7 @@ if st.session_state.es_admin:
 # ==========================================
 if st.session_state.vista_admin_login:
     st.subheader("🔐 Acceso Administrador")
-    dni_adm = st.text_input("DNI Administrador")
+    dni_adm = st.text_input("DNI Administrador", autocomplete="off")
     clave_adm = st.text_input("Clave Personal", type="password")
     col1, col2 = st.columns(2)
     with col1:
@@ -823,7 +850,7 @@ if st.session_state.efectivo is None:
     """, unsafe_allow_html=True)
 
     st.subheader("🪪 Identificación del Efectivo")
-    dni_input = st.text_input("DNI", placeholder="Ej: 30588807")
+    dni_input = st.text_input("DNI", placeholder="", autocomplete="off")
     if st.button("➡️ Ingresar"):
         dni_l = limpiar_dni(dni_input)
         if not dni_l:
@@ -839,7 +866,6 @@ if st.session_state.efectivo is None:
                     "jerarquia": str(row.iloc[2]).strip(),
                     "dependencia": str(row.iloc[3]).strip()
                 }
-                # Si entró por QR específico de repartición, va directo a ese puesto
                 if st.session_state.rep_qr_preseleccionada:
                     st.session_state.reparticion_sel = st.session_state.rep_qr_preseleccionada
                 else:
