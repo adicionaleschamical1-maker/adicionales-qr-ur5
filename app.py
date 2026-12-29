@@ -413,6 +413,38 @@ def mapear_reparticion_servicio(rep_sheet, rep_boton):
         return True
     return False
 
+def detectar_superposicion_mismo_efectivo(df_acc, dni, dt_nuevo_ini):
+    """Revisa TODAS las filas (abiertas y cerradas) del mismo DNI en cualquier repartición."""
+    if df_acc.empty:
+        return None
+    filas_dni = df_acc[df_acc["DNI"] == dni]
+    for _, row in filas_dni.iterrows():
+        f_ing = str(row["FECHA_INGRESO"]).strip()
+        h_ing = str(row["HORA_INGRESO"]).strip()
+        f_egr = str(row["FECHA_EGRESO"]).strip()
+        h_egr = str(row["HORA_EGRESO"]).strip()
+        if not f_ing or not h_ing:
+            continue
+        try:
+            dt_ini_reg = TZ_ARG.localize(datetime.strptime(f"{f_ing} {h_ing}", "%d/%m/%Y %H:%M"))
+        except Exception:
+            continue
+
+        if f_egr and h_egr:
+            try:
+                dt_fin_reg = TZ_ARG.localize(datetime.strptime(f"{f_egr} {h_egr}", "%d/%m/%Y %H:%M"))
+                if dt_fin_reg < dt_ini_reg:
+                    dt_fin_reg += timedelta(days=1)
+            except Exception:
+                dt_fin_reg = dt_ini_reg + timedelta(hours=4)
+            # Superposición si el nuevo ingreso cae dentro de [inicio, fin) de un turno cerrado
+            if dt_ini_reg <= dt_nuevo_ini < dt_fin_reg:
+                return f"{row['REPARTICION']} ({f_ing} {h_ing} a {f_egr} {h_egr})"
+        else:
+            # Si el turno sigue abierto en cualquier repartición
+            return f"{row['REPARTICION']} (turno abierto desde {f_ing} {h_ing})"
+    return None
+
 # ==========================================
 # CONEXIÓN A GOOGLE SHEETS (CON CACHÉ PARA EVITAR 429)
 # ==========================================
@@ -963,6 +995,11 @@ with col_ing:
             else:
                 estado_cruce = "REEMPLAZO"
 
+            # Validar superposición con cualquier turno abierto o cerrado del mismo DNI (sin bloquear)
+            conflicto = detectar_superposicion_mismo_efectivo(df_acc, ef["dni"], dt_ing_sel)
+            if conflicto:
+                estado_cruce += f" | ALERTA: SUPERPOSICIÓN MISMO EFECTIVO ({conflicto})"
+
             cupo_aplicable = obtener_cupo_aplicable(rep_actual, dt_ing_sel, cupo_default)
 
             abiertos_otros = df_acc[
@@ -1008,6 +1045,8 @@ with col_ing:
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
             cargar_acceso_df.clear()
             st.markdown('<div class="ok-box">✅ Ingreso registrado correctamente</div>', unsafe_allow_html=True)
+            if conflicto:
+                st.warning(f"ℹ️ Se dejó constancia para verificación del Administrador por superposición con: **{conflicto}**.")
 
 with col_egr:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
