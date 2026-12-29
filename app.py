@@ -46,7 +46,7 @@ HEADERS_ACCESO = [
 ]
 
 # ==========================================
-# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D)
+# ESTILOS VISUALES (DISEÑO INSTITUCIONAL UR V + BOTONES 3D + MOSAICO)
 # ==========================================
 st.markdown("""
     <style>
@@ -60,39 +60,42 @@ st.markdown("""
         background-color: #f4f7f9;
     }
 
+    /* ENCABEZADO INSTITUCIONAL MÁS GRANDE */
     .header-container {
         background: linear-gradient(135deg, #001f3f 0%, #003366 100%);
         color: white;
-        padding: 1.1rem 1rem;
-        border-radius: 12px;
+        padding: 1.8rem 1.4rem;
+        border-radius: 14px;
         text-align: center;
-        margin-bottom: 1.1rem;
-        box-shadow: 0 6px 14px rgba(0,31,63,0.22);
-        border-bottom: 4px solid #D4AF37;
+        margin-bottom: 1.3rem;
+        box-shadow: 0 8px 18px rgba(0,31,63,0.26);
+        border-bottom: 5px solid #D4AF37;
     }
     .header-inst {
-        font-size: 1.08rem;
+        font-size: 1.45rem;
         font-weight: 800;
-        letter-spacing: 0.8px;
+        letter-spacing: 1px;
         text-transform: uppercase;
+        line-height: 1.25;
     }
     .header-sub {
-        font-size: 0.83rem;
-        font-weight: 500;
+        font-size: 1rem;
+        font-weight: 600;
         color: #e2e8f0;
-        margin-top: 3px;
+        margin-top: 6px;
+        letter-spacing: 0.4px;
     }
     .badge-inst {
-        background: rgba(212, 175, 55, 0.2);
-        border: 1px solid #D4AF37;
+        background: rgba(212, 175, 55, 0.22);
+        border: 1.5px solid #D4AF37;
         display: inline-block;
-        padding: 3px 12px;
-        border-radius: 12px;
-        font-size: 0.72rem;
+        padding: 5px 16px;
+        border-radius: 16px;
+        font-size: 0.84rem;
         font-weight: 700;
         color: #FFD700;
-        letter-spacing: 0.8px;
-        margin-top: 6px;
+        letter-spacing: 1px;
+        margin-top: 10px;
     }
 
     h1, h2, h3, h4 {
@@ -159,8 +162,8 @@ st.markdown("""
 
     /* BOTONES GRANDES CON EFECTO 3D */
     .stButton > button, div.stFormSubmitButton > button {
-        width: 100%;
-        min-height: 54px !important;
+        width: 100% !important;
+        min-height: 56px !important;
         border-radius: 12px !important;
         font-weight: 700 !important;
         font-size: 1.02rem !important;
@@ -172,7 +175,7 @@ st.markdown("""
         padding: 0.85rem 1rem !important;
         box-shadow: 0 5px 10px rgba(0, 20, 60, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
         transition: all 0.12s ease !important;
-        margin-bottom: 0.5rem !important;
+        margin-bottom: 0.55rem !important;
     }
     .stButton > button:hover, div.stFormSubmitButton > button:hover {
         background: linear-gradient(180deg, #0040a0 0%, #002a7a 100%) !important;
@@ -183,6 +186,20 @@ st.markdown("""
         transform: translateY(3px) !important;
         border-bottom: 2px solid #001133 !important;
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
+    }
+
+    /* BOTONES MOSAICO PARA REPARTICIONES */
+    .mosaico-grid .stButton > button {
+        width: 100% !important;
+        min-height: 78px !important;
+        font-size: 1.08rem !important;
+        font-weight: 800 !important;
+        border-radius: 14px !important;
+        padding: 1rem 0.8rem !important;
+        border-bottom: 6px solid #001133 !important;
+        margin-bottom: 0.65rem !important;
+        white-space: normal !important;
+        line-height: 1.25 !important;
     }
 
     /* BOTÓN DISCRETO PARA ACCESO ADMIN */
@@ -446,7 +463,6 @@ def agregar_regla_cupo(reparticion, h_ini, h_fin, cupo):
         vals = [["Estado", "Cupo_Default", "", "Reparticion", "Hora_Inicio", "Hora_Fin", "Cupo"]]
     elif len(vals[0]) < 7:
         ws.update(range_name="D1:G1", values=[["Reparticion", "Hora_Inicio", "Hora_Fin", "Cupo"]])
-    # Buscar primera fila vacía en columna D
     fila_dest = 2
     for i in range(1, len(vals)):
         if len(vals[i]) >= 4 and str(vals[i][3]).strip():
@@ -731,7 +747,7 @@ if st.session_state.efectivo is None:
     st.stop()
 
 # ==========================================
-# VISTA EFECTIVO - PANTALLA 2: 6 BOTONES
+# VISTA EFECTIVO - PANTALLA 2: 6 BOTONES EN MOSAICO (2x3)
 # ==========================================
 ef = st.session_state.efectivo
 st.markdown(
@@ -741,10 +757,21 @@ st.markdown(
 
 if st.session_state.reparticion_sel is None:
     st.subheader("📍 Seleccioná la repartición")
-    for rep in REPARTICIONES:
-        if st.button(f"🏢 {rep}"):
-            st.session_state.reparticion_sel = rep
-            st.rerun()
+    st.markdown('<div class="mosaico-grid">', unsafe_allow_html=True)
+    for i in range(0, len(REPARTICIONES), 2):
+        col1, col2 = st.columns(2)
+        with col1:
+            rep1 = REPARTICIONES[i]
+            if st.button(f"🏢 {rep1}", use_container_width=True, key=f"rep_{i}"):
+                st.session_state.reparticion_sel = rep1
+                st.rerun()
+        with col2:
+            if i + 1 < len(REPARTICIONES):
+                rep2 = REPARTICIONES[i + 1]
+                if st.button(f"🏢 {rep2}", use_container_width=True, key=f"rep_{i+1}"):
+                    st.session_state.reparticion_sel = rep2
+                    st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
     st.divider()
     if st.button("🚪 Salir / Cambiar DNI"):
         st.session_state.efectivo = None
