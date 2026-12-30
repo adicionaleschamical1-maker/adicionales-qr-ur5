@@ -47,7 +47,9 @@ HEADERS_ACCESO = [
     "HORA_EGRESO",
     "EFECTIVO_DESIGNADO",
     "ESTADO_CRUCE",
-    "ID_REGISTRO"
+    "ID_REGISTRO",
+    "REGISTRO_INGRESO",
+    "REGISTRO_EGRESO"
 ]
 
 # ==========================================
@@ -246,7 +248,6 @@ st.markdown("""
     }
 
     /* ---------- MOSAICO 2x3 CON st.columns + CSS ---------- */
-    /* Matchear tanto el div contenedor como el button interno */
     div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-rep_"]),
     div[data-testid="stHorizontalBlock"]:has(button[class*="st-key-rep_"]) {
         display: grid !important;
@@ -262,7 +263,6 @@ st.markdown("""
         min-width: 0 !important;
         flex: unset !important;
     }
-    /* Estilo de los botones del mosaico (matchear ambas variantes) */
     div[class*="st-key-rep_"] .stButton > button,
     div[class*="st-key-rep_"] button,
     button[class*="st-key-rep_"] {
@@ -606,8 +606,8 @@ def get_ws_acceso():
 
 def asegurar_headers_acceso(ws_acceso):
     valores = ws_acceso.get_all_values()
-    if not valores or valores[0][:13] != HEADERS_ACCESO:
-        ws_acceso.update(range_name="A1:M1", values=[HEADERS_ACCESO])
+    if not valores or valores[0][:15] != HEADERS_ACCESO:
+        ws_acceso.update(range_name="A1:O1", values=[HEADERS_ACCESO])
 
 @st.cache_data(ttl=120, show_spinner=False)
 def cargar_personal():
@@ -737,7 +737,7 @@ def cargar_acceso_df():
     vals = ws.get_all_values()
     if len(vals) < 2:
         return pd.DataFrame(columns=HEADERS_ACCESO)
-    rows = [r[:13] + [""] * (13 - len(r)) for r in vals[1:]]
+    rows = [r[:15] + [""] * (15 - len(r)) for r in vals[1:]]
     df = pd.DataFrame(rows, columns=HEADERS_ACCESO)
     df["_FILA_SHEET"] = range(2, len(rows) + 2)
     return df
@@ -782,7 +782,6 @@ if "es_admin" not in st.session_state:
 if "vista_admin_login" not in st.session_state:
     st.session_state.vista_admin_login = False
 
-# Leer ?rep= SOLO cuando no hay efectivo logueado (QR en frío / recarga inicial)
 if st.session_state.efectivo is None:
     _rep_qp = st.query_params.get("rep", "")
     if _rep_qp:
@@ -926,6 +925,7 @@ if st.session_state.es_admin:
     if st.button("⏱️ Cerrar turnos pendientes con hora límite"):
         ws_acc = get_ws_acceso()
         updates = []
+        ts_cierre = f"CIERRE AUTO {now_arg().strftime('%d/%m/%Y %H:%M:%S')}"
         for _, row in df_acc.iterrows():
             if not str(row["HORA_EGRESO"]).strip():
                 try:
@@ -949,10 +949,14 @@ if st.session_state.es_admin:
                             "range": f"I{fila}:J{fila}",
                             "values": [[dt_fin.strftime("%d/%m/%Y"), dt_fin.strftime("%H:%M")]]
                         })
+                        updates.append({
+                            "range": f"O{fila}",
+                            "values": [[ts_cierre]]
+                        })
         if updates:
             ws_acc.batch_update(updates)
         cargar_acceso_df.clear()
-        msg_ok(f"Turnos cerrados automáticamente: {len(updates) // 2}")
+        msg_ok(f"Turnos cerrados automáticamente: {len(updates) // 3}")
         st.rerun()
 
     seccion("Registros de Asistencia", "📋")
@@ -1180,10 +1184,12 @@ with col_ing:
                     ws_acc.update_cell(fila_otro, 5, str(serv_otro))
                     ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%d/%m/%Y"))
                     ws_acc.update_cell(fila_otro, 10, dt_ing_sel.strftime("%H:%M"))
+                    ws_acc.update_cell(fila_otro, 15, f"CIERRE RELEVO {now_arg().strftime('%d/%m/%Y %H:%M:%S')}")
                 else:
                     estado_cruce += " | ALERTA: SUPERPOSICIÓN"
 
             id_reg = uuid.uuid4().hex[:8].upper()
+            timestamp_real = now_arg().strftime("%d/%m/%Y %H:%M:%S")
             nueva_fila = [
                 ef["nombre"],
                 ef["dni"],
@@ -1197,7 +1203,9 @@ with col_ing:
                 "",
                 designado,
                 estado_cruce,
-                id_reg
+                id_reg,
+                timestamp_real,
+                ""
             ]
             ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
             cargar_acceso_df.clear()
@@ -1235,11 +1243,13 @@ with col_egr:
                 )
                 st.stop()
 
+            timestamp_egr = now_arg().strftime("%d/%m/%Y %H:%M:%S")
             serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
             fila = int(reg_propio["_FILA_SHEET"])
             ws_acc.update_cell(fila, 5, str(serv_total))
             ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%d/%m/%Y"))
             ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
+            ws_acc.update_cell(fila, 15, timestamp_egr)
             cargar_acceso_df.clear()
             msg_ok("Egreso registrado correctamente")
 
