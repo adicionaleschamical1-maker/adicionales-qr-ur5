@@ -213,6 +213,13 @@ st.markdown("""
         min-height: 50px !important;
         font-size: 1.2rem !important;
     }
+    div[data-testid="stDateInput"] input:disabled,
+    div[data-testid="stTimeInput"] input:disabled {
+        background: #e2e8f0 !important;
+        color: #475569 !important;
+        border-color: #cbd5e1 !important;
+        cursor: not-allowed !important;
+    }
     .fecha-hora-wrap label p {
         font-size: 1rem !important;
         font-weight: 700 !important;
@@ -245,6 +252,15 @@ st.markdown("""
         transform: translateY(3px) !important;
         border-bottom: 2px solid #001133 !important;
         box-shadow: 0 2px 4px rgba(0, 20, 60, 0.22) !important;
+    }
+    .stButton > button:disabled {
+        background: #cbd5e1 !important;
+        color: #64748b !important;
+        border: 1px solid #94a3b8 !important;
+        border-bottom: 3px solid #94a3b8 !important;
+        box-shadow: none !important;
+        cursor: not-allowed !important;
+        transform: none !important;
     }
 
     /* ---------- MOSAICO 2x3 CON st.columns + CSS ---------- */
@@ -1128,130 +1144,188 @@ abiertos_propios = df_acc[
 ]
 
 tiene_abierto = not abiertos_propios.empty
+
+if "ultimo_aviso" in st.session_state:
+    msg_ok(st.session_state.pop("ultimo_aviso"))
+
 if tiene_abierto:
     reg_propio = abiertos_propios.iloc[-1]
-    msg_info(f"Tenés un ingreso abierto desde las <b>{reg_propio['HORA_INGRESO']}</b> ({reg_propio['FECHA_INGRESO']}).")
+    try:
+        dt_ing_abierto = TZ_ARG.localize(datetime.strptime(
+            f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}",
+            "%d/%m/%Y %H:%M"
+        ))
+        val_fecha_ing = dt_ing_abierto.date()
+        val_hora_ing = dt_ing_abierto.time()
+    except Exception:
+        val_fecha_ing = ahora_sys.date()
+        val_hora_ing = ahora_sys.time()
+
+    msg_info(
+        f"Tenés un <b>ingreso abierto</b> desde el <b>{reg_propio['FECHA_INGRESO']}</b> "
+        f"a las <b>{reg_propio['HORA_INGRESO']}</b>. "
+        "Al finalizar tu turno, registrá tu <b>EGRESO</b>."
+    )
+else:
+    val_fecha_ing = ahora_sys.date()
+    val_hora_ing = ahora_sys.time()
 
 col_ing, col_egr = st.columns(2)
 
+# ---------- COLUMNA INGRESO ----------
 with col_ing:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
-    fecha_ing = st.date_input("📅 Fecha ingreso", value=ahora_sys.date(), format="DD/MM/YYYY", key="fecha_ing")
-    hora_ing = st.time_input("🕒 Hora ingreso", value=ahora_sys.time(), step=60, key="hora_ing")
+    fecha_ing = st.date_input(
+        "📅 Fecha ingreso",
+        value=val_fecha_ing,
+        format="DD/MM/YYYY",
+        disabled=tiene_abierto,
+        key=f"fecha_ing_{tiene_abierto}",
+    )
+    hora_ing = st.time_input(
+        "🕒 Hora ingreso",
+        value=val_hora_ing,
+        step=60,
+        disabled=tiene_abierto,
+        key=f"hora_ing_{tiene_abierto}",
+    )
     st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("🟢 MARCAR INGRESO", use_container_width=True, key="btn_ingreso"):
-        if tiene_abierto:
-            msg_warn("Ya tenés un ingreso abierto en este puesto. Primero marcá tu egreso.")
+    texto_btn_ing = "✅ INGRESO REGISTRADO" if tiene_abierto else "🟢 MARCAR INGRESO"
+    if st.button(texto_btn_ing, use_container_width=True, disabled=tiene_abierto, key="btn_ingreso"):
+        # Re-chequear directo en Sheets antes de grabar para evitar doble clic
+        cargar_acceso_df.clear()
+        df_check = cargar_acceso_df()
+        ya_abierto = not df_check[
+            (df_check["DNI"] == ef["dni"]) &
+            (df_check["REPARTICION"] == rep_actual) &
+            (df_check["HORA_EGRESO"] == "")
+        ].empty
+
+        if ya_abierto:
+            msg_warn("Tu ingreso ya estaba registrado.")
+            st.rerun()
+
+        ws_acc = get_ws_acceso()
+        dt_ing_sel = TZ_ARG.localize(datetime.combine(fecha_ing, hora_ing))
+        servicios = cargar_servicios()
+        ref = buscar_turno_referencia(servicios, rep_actual, dt_ing_sel)
+        designado = ref["Efectivo_Designado"] if ref else ""
+
+        if not designado:
+            estado_cruce = "SIN DESIGNACIÓN"
+        elif normalizar_texto(ef["nombre"]) == normalizar_texto(designado):
+            estado_cruce = "OK"
         else:
-            ws_acc = get_ws_acceso()
-            dt_ing_sel = TZ_ARG.localize(datetime.combine(fecha_ing, hora_ing))
-            servicios = cargar_servicios()
-            ref = buscar_turno_referencia(servicios, rep_actual, dt_ing_sel)
-            designado = ref["Efectivo_Designado"] if ref else ""
+            estado_cruce = "REEMPLAZO"
 
-            if not designado:
-                estado_cruce = "SIN DESIGNACIÓN"
-            elif normalizar_texto(ef["nombre"]) == normalizar_texto(designado):
-                estado_cruce = "OK"
+        conflicto = detectar_superposicion_mismo_efectivo(df_check, ef["dni"], dt_ing_sel)
+        if conflicto:
+            estado_cruce += f" | ALERTA: SUPERPOSICIÓN MISMO EFECTIVO ({conflicto})"
+
+        cupo_aplicable = obtener_cupo_aplicable(rep_actual, dt_ing_sel, cupo_default)
+
+        abiertos_otros = df_check[
+            (df_check["DNI"] != ef["dni"]) &
+            (df_check["REPARTICION"] == rep_actual) &
+            (df_check["HORA_EGRESO"] == "")
+        ]
+
+        if len(abiertos_otros) >= cupo_aplicable:
+            reg_otro = abiertos_otros.iloc[-1]
+            try:
+                dt_ing_otro = TZ_ARG.localize(datetime.strptime(
+                    f"{reg_otro['FECHA_INGRESO']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"
+                ))
+                minutos_desde_otro = (dt_ing_sel - dt_ing_otro).total_seconds() / 60.0
+            except Exception:
+                dt_ing_otro = dt_ing_sel
+                minutos_desde_otro = 999
+
+            if minutos_desde_otro >= 180:
+                serv_otro = calcular_servicios(dt_ing_otro, dt_ing_sel)
+                fila_otro = int(reg_otro["_FILA_SHEET"])
+                ws_acc.update_cell(fila_otro, 5, str(serv_otro))
+                ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%d/%m/%Y"))
+                ws_acc.update_cell(fila_otro, 10, dt_ing_sel.strftime("%H:%M"))
+                ws_acc.update_cell(fila_otro, 15, f"CIERRE RELEVO {now_arg().strftime('%d/%m/%Y %H:%M:%S')}")
             else:
-                estado_cruce = "REEMPLAZO"
+                estado_cruce += " | ALERTA: SUPERPOSICIÓN"
 
-            conflicto = detectar_superposicion_mismo_efectivo(df_acc, ef["dni"], dt_ing_sel)
-            if conflicto:
-                estado_cruce += f" | ALERTA: SUPERPOSICIÓN MISMO EFECTIVO ({conflicto})"
+        id_reg = uuid.uuid4().hex[:8].upper()
+        timestamp_real = now_arg().strftime("%d/%m/%Y %H:%M:%S")
+        nueva_fila = [
+            ef["nombre"],
+            ef["dni"],
+            ef["jerarquia"],
+            ef["dependencia"],
+            "1",
+            rep_actual,
+            dt_ing_sel.strftime("%d/%m/%Y"),
+            dt_ing_sel.strftime("%H:%M"),
+            "",
+            "",
+            designado,
+            estado_cruce,
+            id_reg,
+            timestamp_real,
+            ""
+        ]
+        ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
+        cargar_acceso_df.clear()
+        st.session_state["ultimo_aviso"] = f"Ingreso registrado correctamente ({dt_ing_sel.strftime('%d/%m/%Y %H:%M')})."
+        st.rerun()
 
-            cupo_aplicable = obtener_cupo_aplicable(rep_actual, dt_ing_sel, cupo_default)
-
-            abiertos_otros = df_acc[
-                (df_acc["DNI"] != ef["dni"]) &
-                (df_acc["REPARTICION"] == rep_actual) &
-                (df_acc["HORA_EGRESO"] == "")
-            ]
-
-            if len(abiertos_otros) >= cupo_aplicable:
-                reg_otro = abiertos_otros.iloc[-1]
-                try:
-                    dt_ing_otro = TZ_ARG.localize(datetime.strptime(f"{reg_otro['FECHA_INGRESO']} {reg_otro['HORA_INGRESO']}", "%d/%m/%Y %H:%M"))
-                    minutos_desde_otro = (dt_ing_sel - dt_ing_otro).total_seconds() / 60.0
-                except Exception:
-                    dt_ing_otro = dt_ing_sel
-                    minutos_desde_otro = 999
-
-                if minutos_desde_otro >= 180:
-                    serv_otro = calcular_servicios(dt_ing_otro, dt_ing_sel)
-                    fila_otro = int(reg_otro["_FILA_SHEET"])
-                    ws_acc.update_cell(fila_otro, 5, str(serv_otro))
-                    ws_acc.update_cell(fila_otro, 9, dt_ing_sel.strftime("%d/%m/%Y"))
-                    ws_acc.update_cell(fila_otro, 10, dt_ing_sel.strftime("%H:%M"))
-                    ws_acc.update_cell(fila_otro, 15, f"CIERRE RELEVO {now_arg().strftime('%d/%m/%Y %H:%M:%S')}")
-                else:
-                    estado_cruce += " | ALERTA: SUPERPOSICIÓN"
-
-            id_reg = uuid.uuid4().hex[:8].upper()
-            timestamp_real = now_arg().strftime("%d/%m/%Y %H:%M:%S")
-            nueva_fila = [
-                ef["nombre"],
-                ef["dni"],
-                ef["jerarquia"],
-                ef["dependencia"],
-                "1",
-                rep_actual,
-                dt_ing_sel.strftime("%d/%m/%Y"),
-                dt_ing_sel.strftime("%H:%M"),
-                "",
-                "",
-                designado,
-                estado_cruce,
-                id_reg,
-                timestamp_real,
-                ""
-            ]
-            ws_acc.append_row(nueva_fila, value_input_option="USER_ENTERED")
-            cargar_acceso_df.clear()
-            msg_ok("Ingreso registrado correctamente")
-
+# ---------- COLUMNA EGRESO ----------
 with col_egr:
     st.markdown('<div class="fecha-hora-wrap">', unsafe_allow_html=True)
-    fecha_egr = st.date_input("📅 Fecha egreso", value=ahora_sys.date(), format="DD/MM/YYYY", key="fecha_egr")
-    hora_egr = st.time_input("🕒 Hora egreso", value=ahora_sys.time(), step=60, key="hora_egr")
+    fecha_egr = st.date_input(
+        "📅 Fecha egreso",
+        value=ahora_sys.date(),
+        format="DD/MM/YYYY",
+        disabled=not tiene_abierto,
+        key=f"fecha_egr_{tiene_abierto}",
+    )
+    hora_egr = st.time_input(
+        "🕒 Hora egreso",
+        value=ahora_sys.time(),
+        step=60,
+        disabled=not tiene_abierto,
+        key=f"hora_egr_{tiene_abierto}",
+    )
     st.markdown('</div>', unsafe_allow_html=True)
 
-    if st.button("🔴 MARCAR EGRESO", use_container_width=True, key="btn_egreso"):
-        if not tiene_abierto:
-            msg_warn("No tenés un ingreso abierto en este puesto para marcar egreso.")
-        else:
-            ws_acc = get_ws_acceso()
-            reg_propio = abiertos_propios.iloc[-1]
-            dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
-            try:
-                dt_ing_reg = TZ_ARG.localize(datetime.strptime(
-                    f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}",
-                    "%d/%m/%Y %H:%M"
-                ))
-            except Exception:
-                dt_ing_reg = dt_egr_sel
+    if st.button("🔴 MARCAR EGRESO", use_container_width=True, disabled=not tiene_abierto, key="btn_egreso"):
+        ws_acc = get_ws_acceso()
+        reg_propio = abiertos_propios.iloc[-1]
+        dt_egr_sel = TZ_ARG.localize(datetime.combine(fecha_egr, hora_egr))
+        try:
+            dt_ing_reg = TZ_ARG.localize(datetime.strptime(
+                f"{reg_propio['FECHA_INGRESO']} {reg_propio['HORA_INGRESO']}",
+                "%d/%m/%Y %H:%M"
+            ))
+        except Exception:
+            dt_ing_reg = dt_egr_sel
 
-            # Caso 1: egreso mismo día pero hora menor → cruce de medianoche legítimo
-            if dt_egr_sel.date() == dt_ing_reg.date() and dt_egr_sel.time() < dt_ing_reg.time():
-                dt_egr_sel += timedelta(days=1)
-            # Caso 2: egreso antes del ingreso en fecha → error de carga, NO sumar día
-            elif dt_egr_sel < dt_ing_reg:
-                msg_error(
-                    "La fecha/hora de egreso es anterior a la de ingreso. "
-                    "Verificá los datos: no se registró el egreso."
-                )
-                st.stop()
+        if dt_egr_sel.date() == dt_ing_reg.date() and dt_egr_sel.time() < dt_ing_reg.time():
+            dt_egr_sel += timedelta(days=1)
+        elif dt_egr_sel < dt_ing_reg:
+            msg_error(
+                "La fecha/hora de egreso es anterior a la de ingreso. "
+                "Verificá los datos: no se registró el egreso."
+            )
+            st.stop()
 
-            timestamp_egr = now_arg().strftime("%d/%m/%Y %H:%M:%S")
-            serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
-            fila = int(reg_propio["_FILA_SHEET"])
-            ws_acc.update_cell(fila, 5, str(serv_total))
-            ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%d/%m/%Y"))
-            ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
-            ws_acc.update_cell(fila, 15, timestamp_egr)
-            cargar_acceso_df.clear()
-            msg_ok("Egreso registrado correctamente")
+        timestamp_egr = now_arg().strftime("%d/%m/%Y %H:%M:%S")
+        serv_total = calcular_servicios(dt_ing_reg, dt_egr_sel)
+        fila = int(reg_propio["_FILA_SHEET"])
+        ws_acc.update_cell(fila, 5, str(serv_total))
+        ws_acc.update_cell(fila, 9, dt_egr_sel.strftime("%d/%m/%Y"))
+        ws_acc.update_cell(fila, 10, dt_egr_sel.strftime("%H:%M"))
+        ws_acc.update_cell(fila, 15, timestamp_egr)
+        cargar_acceso_df.clear()
+        st.session_state["ultimo_aviso"] = f"Egreso registrado correctamente ({dt_egr_sel.strftime('%d/%m/%Y %H:%M')})."
+        st.rerun()
 
 separador()
 if st.button("↩️ Volver a Reparticiones"):
